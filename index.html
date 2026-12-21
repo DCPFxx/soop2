@@ -692,17 +692,16 @@ body.detail-open { overflow: hidden; }
 }
 .gallery-section.in-view { opacity: 1; transform: translateY(0); }
 .gallery-section h3 { font-size: 15px; font-weight: 700; }
-.gallery-grid { columns: 4 180px; column-gap: 12px; }
+.gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+@media (max-width: 639px) { .gallery-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; } }
 .gallery-thumb {
   position: relative; display: block; width: 100%; padding: 0; border: 0;
-  margin: 0 0 12px; break-inside: avoid;
+  margin: 0;
   aspect-ratio: 4 / 5; border-radius: var(--radius-thumb); overflow: hidden; cursor: zoom-in;
   background: var(--surface-2);
   opacity: 0; transform: translateY(14px) scale(.97);
   transition: opacity .45s ease, transform .4s cubic-bezier(.2,.85,.3,1.1), box-shadow .25s ease;
 }
-.gallery-thumb:nth-child(3n+2) { aspect-ratio: 1 / 1; }
-.gallery-thumb:nth-child(3n) { aspect-ratio: 3 / 4; }
 .gallery-thumb.in-view { opacity: 1; transform: translateY(0) scale(1); }
 .gallery-thumb:hover, .gallery-thumb:focus-visible {
   transform: translateY(-4px) scale(1.02); z-index: 2;
@@ -726,6 +725,44 @@ body.detail-open { overflow: hidden; }
   position: absolute; left: 8px; top: 8px; padding: 3px 7px; border-radius: 4px;
   background: rgba(14, 15, 16, .78); color: var(--accent-soft);
   font-size: 11px; font-weight: 800; letter-spacing: .05em;
+}
+.gallery-meta {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
+  display: flex; align-items: center; gap: 7px; padding: 22px 40px 8px 8px;
+  background: linear-gradient(to top, rgba(10, 11, 12, .82), transparent);
+  color: #fff; text-align: left; pointer-events: none;
+}
+.gallery-meta .avatar-wrap--gallery { width: 26px; height: 26px; flex: none; }
+.gallery-meta .avatar-wrap--gallery .avatar-fallback { font-size: 12px; }
+.gallery-meta-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gallery-meta-date { font-size: 11px; color: rgba(255,255,255,.72); flex: none; }
+.gallery-play-badge {
+  position: absolute; left: 50%; top: 50%; z-index: 1;
+  width: 46px; height: 46px; border-radius: 999px;
+  transform: translate(-50%, -50%);
+  background: rgba(14, 15, 16, .55); color: #fff;
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none; transition: background .2s ease, transform .2s ease;
+}
+.gallery-thumb:hover .gallery-play-badge { background: rgba(14, 15, 16, .85); transform: translate(-50%, -50%) scale(1.08); }
+
+/* 回到頂端：右下半透明，捲動後淡入；z 低於詳情遮罩(70) */
+.back-to-top {
+  position: fixed; right: 20px; bottom: 24px; z-index: 60;
+  width: 48px; height: 48px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.18);
+  background: rgba(32, 34, 36, .55); color: var(--ink);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  opacity: 0; pointer-events: none; transform: translateY(10px);
+  transition: opacity .25s ease, transform .25s ease, background .2s ease;
+}
+.back-to-top.is-visible { opacity: .88; pointer-events: auto; transform: translateY(0); }
+.back-to-top:hover { opacity: 1; background: rgba(46, 48, 51, .95); }
+.back-to-top:focus-visible { opacity: 1; outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 767px) {
+  .back-to-top { right: 14px; bottom: calc(88px + env(safe-area-inset-bottom)); }
 }
 
 /* IG 通知 */
@@ -983,7 +1020,7 @@ body.custom-cursor-active, body.custom-cursor-active * { cursor: none; }
       <span class="material-symbols-outlined text-[20px]">sync</span>
       重新整理
     </button>
-    <p class="text-sm t-muted">精選圖片自動抓取各主播 IG 最新貼文，點圖片可以放大瀏覽。</p>
+    <p class="text-sm t-muted">依 IG 貼文更新時間由新到舊排列，點圖片可以放大瀏覽。</p>
   </div>
 
   <div class="hidden" id="galleryLoading" aria-busy="true"><span class="sr-only">正在載入圖片牆</span><div class="skeleton-grid" aria-hidden="true"><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div></div></div>
@@ -1199,6 +1236,10 @@ body.custom-cursor-active, body.custom-cursor-active * { cursor: none; }
 </div>
 
 <div id="toast" class="toast-base toast-success hidden" role="status" aria-live="polite"></div>
+
+<button type="button" id="backToTopBtn" class="back-to-top" aria-label="回到頂端" title="回到頂端">
+  <span class="material-symbols-outlined" aria-hidden="true">arrow_upward</span>
+</button>
 
 <div id="lightbox" class="lightbox hidden" onclick="closeLightbox(event)">
   <button type="button" class="lightbox-close" onclick="closeLightbox(event)" aria-label="關閉">
@@ -1695,7 +1736,8 @@ function getFeaturedImages(item, index) {
       source: 'ig',
       postUrl: post.postUrl || '',
       publishedAt: post.publishedAt || '',
-      caption: post.caption || ''
+      caption: post.caption || '',
+      type: post.type || (String(post.postUrl || '').indexOf('/reel/') !== -1 ? 'reel' : '')
     });
   });
 
@@ -2147,8 +2189,9 @@ function setupCardBobbleHover() {
 }
 
 /*************************************************
- * 圖片牆分頁：每位主播各自一區、依序向下排列，
- * 圖片捲動進入畫面時漸入漸出彈出，點圖放大用既有燈箱。
+ * 圖片牆分頁：全部圖片依 IG 貼文更新時間新到舊混排，
+ * 每格標示主播與日期，影片（reel）顯示縮圖加播放角標，
+ * 點圖放大用既有燈箱（順序與牆面一致）。
  *************************************************/
 
 async function loadGallery(forceRefresh = false) {
@@ -2182,19 +2225,31 @@ async function loadGallery(forceRefresh = false) {
 }
 
 
+let galleryEntries = [];
+
 function renderGallery() {
   const container = document.getElementById('galleryContainer');
   if (!container) return;
 
-  const sections = streamers
-    .map(item => ({
-      item: item,
-      images: getFeaturedImages(item).filter(
-        img => img.source === 'ig' || img.source === 'manual')
-    }))
-    .filter(section => section.images.length);
+  // 全部主播的 IG / 手動圖攤平混排：IG 依貼文時間新到舊，
+  // 無時間的 IG 次之，手動圖（無時間）排最後；同組維持原順序。
+  const entries = [];
+  streamers.forEach(item => {
+    getFeaturedImages(item)
+      .filter(img => img.source === 'ig' || img.source === 'manual')
+      .forEach(image => entries.push({ item: item, image: image }));
+  });
+  entries.sort((a, b) => {
+    const rank = e => e.image.source === 'ig'
+      ? (Number(e.image.publishedAt) ? 0 : 1) : 2;
+    const ra = rank(a), rb = rank(b);
+    if (ra !== rb) return ra - rb;
+    return (Number(b.image.publishedAt) || 0) -
+      (Number(a.image.publishedAt) || 0);
+  });
+  galleryEntries = entries;
 
-  if (!sections.length) {
+  if (!entries.length) {
     container.innerHTML = `
       <div class="empty-state">
         <div class="empty-title">目前還沒有可以顯示的圖片</div>
@@ -2203,78 +2258,58 @@ function renderGallery() {
     return;
   }
 
-  container.innerHTML = sections.map((section, sectionIndex) => {
-    const item = section.item;
-    const status = item.status || {};
+  const thumbs = entries.map((entry, index) => {
+    const item = entry.item;
+    const image = entry.image;
     const nickname = streamerNickname(item);
-
-    const platformBadge = platformBadgeHtml(item);
-
-    const thumbs = section.images.map((image, imageIndex) => `
-      <button type="button" class="gallery-thumb" data-index="${imageIndex}"
-           aria-label="放大 ${escapeAttr(nickname)} 的精選圖片 ${imageIndex + 1}"
-           onclick="openGalleryLightbox('${escapeAttr(item.cardKey)}', ${imageIndex})">
+    const isVideo = image.type === 'reel' || image.type === 'video' ||
+      String(image.postUrl || '').indexOf('/reel/') !== -1;
+    const time = Number(image.publishedAt) || 0;
+    const dateText = time
+      ? new Date(time).toLocaleDateString('zh-TW',
+          { month: 'numeric', day: 'numeric' })
+      : '';
+    return `
+      <button type="button" class="gallery-thumb" data-index="${index}"
+           data-published-at="${time || ''}"
+           aria-label="放大 ${escapeAttr(nickname)} 的${isVideo ? '影片縮圖' : '精選圖片'}"
+           onclick="openGalleryLightbox(${index})">
         <img src="${escapeAttr(image.url)}" alt="${escapeAttr(nickname)}" loading="lazy"
              onerror="this.closest('.gallery-thumb').style.display='none';">
         ${image.source === 'ig' ? '<span class="gallery-source-tag">IG</span>' : ''}
-        <span class="gallery-zoom-icon material-symbols-outlined text-[20px]">zoom_in</span>
-      </button>
-    `).join('');
-
-    return `
-      <div class="gallery-section" style="transition-delay:${Math.min(sectionIndex, 5) * 70}ms">
-        <div class="flex items-center gap-3 mb-4">
+        ${isVideo ? '<span class="gallery-play-badge material-symbols-outlined" aria-hidden="true">play_arrow</span>' : ''}
+        <span class="gallery-meta">
           ${renderAvatar(item, 'gallery')}
-          <h3 class="text-lg font-extrabold t-ink">${escapeHtml(nickname)}</h3>
-          ${platformBadge}
-          <span class="text-xs t-faint">${section.images.length} 張</span>
-        </div>
-        <div class="gallery-grid">
-          ${thumbs}
-        </div>
-      </div>`;
+          <span class="gallery-meta-name">${escapeHtml(nickname)}</span>
+          ${dateText ? `<span class="gallery-meta-date">${dateText}</span>` : ''}
+        </span>
+        <span class="gallery-zoom-icon material-symbols-outlined text-[20px]">zoom_in</span>
+      </button>`;
   }).join('');
+
+  container.innerHTML = `<div class="gallery-grid">${thumbs}</div>`;
 
   setupGalleryObserver();
   ensureIgIndex();
 }
 
 
-function openGalleryLightbox(cardKey, index) {
-  const item = streamers.find(x => x.cardKey === cardKey);
-  if (!item) return;
-
-  const images = getFeaturedImages(item).filter(
-    img => img.source === 'ig' || img.source === 'manual');
-  if (!images.length) return;
-
-  carouselImages = images;
+function openGalleryLightbox(index) {
+  if (!galleryEntries.length) return;
+  carouselImages = galleryEntries.map(entry => entry.image);
   openLightbox(index);
 }
 
 function setupGalleryObserver() {
-  const sections = document.querySelectorAll('#galleryContainer .gallery-section');
   const thumbs = document.querySelectorAll('#galleryContainer .gallery-thumb');
 
   if (!('IntersectionObserver' in window)) {
-    sections.forEach(el => el.classList.add('in-view'));
     thumbs.forEach(el => el.classList.add('in-view'));
     return;
   }
 
-  const sectionObserver = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('in-view');
-        sectionObserver.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.08 });
-
-  sections.forEach(el => sectionObserver.observe(el));
-
-  const thumbObserver = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
+  const thumbObserver = new IntersectionObserver((obsEntries) => {
+    obsEntries.forEach(entry => {
       if (entry.isIntersecting) {
         const el = entry.target;
         // 同一排圖片錯開一點延遲，滑到哪就一張張漸入彈出，
@@ -2289,6 +2324,27 @@ function setupGalleryObserver() {
 
   thumbs.forEach(el => thumbObserver.observe(el));
 }
+
+/* 回到頂端：捲動超過 400px 淡入，點擊平滑捲回（reduced-motion 直接跳） */
+(function initBackToTop() {
+  const btn = document.getElementById('backToTopBtn');
+  if (!btn) return;
+  let ticking = false;
+  function update() {
+    ticking = false;
+    btn.classList.toggle('is-visible', window.scrollY > 400);
+  }
+  window.addEventListener('scroll', () => {
+    if (!ticking) { ticking = true; requestAnimationFrame(update); }
+  }, { passive: true });
+  update();
+  btn.addEventListener('click', () => {
+    const reduced = window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+  });
+})();
+
 
 /*************************************************
  * IG 通知分頁
