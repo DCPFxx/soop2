@@ -725,6 +725,11 @@ body.custom-cursor-active, body.custom-cursor-active * { cursor: none; }
           <span id="detailEnterLabel">進入直播</span>
         </a>
 
+        <a class="hidden btn-live w-full mb-3" href="#" id="detailTwitchStream" target="_blank" rel="noopener noreferrer">
+          <span id="detailTwitchDot" class="w-2.5 h-2.5 rounded-full bg-white animate-breathe"></span>
+          <span id="detailTwitchLabel">前往頻道（Twitch）</span>
+        </a>
+
         <a class="hidden btn-ghost btn-sm mb-5" href="#" id="detailIgLink" target="_blank" rel="noopener noreferrer">
           <span class="material-symbols-outlined text-[20px]">photo_camera</span>Instagram
         </a>
@@ -859,6 +864,10 @@ body.custom-cursor-active, body.custom-cursor-active * { cursor: none; }
         <div>
           <label class="block text-sm font-semibold t-ink mb-1">Instagram</label>
           <input class="w-full input-field rounded-xl px-3 py-2 text-sm" id="newInstagram" placeholder="帳號或完整網址">
+        </div>
+        <div>
+          <label class="block text-sm font-semibold t-ink mb-1">Twitch 帳號（雙平台才填）</label>
+          <input class="w-full input-field rounded-xl px-3 py-2 text-sm" id="newTwitchLogin" placeholder="例如 mooyoo__，可留白">
         </div>
         <div class="md:col-span-3">
           <label class="block text-sm font-semibold t-ink mb-1">圖片牆網址（可貼多張，用逗號或換行分隔，最多 8 張）</label>
@@ -1263,8 +1272,8 @@ async function loadStreamers(forceRefresh = false) {
       : [];
 
     streamers = soopList.concat(twitchList, pandaList).sort((a, b) => {
-      const aLive = a.status && a.status.isLive ? 1 : 0;
-      const bLive = b.status && b.status.isLive ? 1 : 0;
+      const aLive = isItemLive(a) ? 1 : 0;
+      const bLive = isItemLive(b) ? 1 : 0;
 
       if (aLive !== bLive) {
         return bLive - aLive;
@@ -1272,8 +1281,8 @@ async function loadStreamers(forceRefresh = false) {
 
       // 開台中的：依觀看人數由多到少排列。
       if (aLive) {
-        const aViewer = Number(a.status.viewerCount) || 0;
-        const bViewer = Number(b.status.viewerCount) || 0;
+        const aViewer = itemViewerCount(a);
+        const bViewer = itemViewerCount(b);
 
         if (aViewer !== bViewer) {
           return bViewer - aViewer;
@@ -1485,6 +1494,10 @@ function getFeaturedImages(item, index) {
   if (status.isLive && status.thumbnailUrl) {
     push({ url: status.thumbnailUrl, source: 'thumbnail', postUrl: '', publishedAt: '', caption: '' });
   }
+  const twitchStatus = getTwitchStatus(item);
+  if (twitchStatus && twitchStatus.isLive && twitchStatus.thumbnailUrl) {
+    push({ url: twitchStatus.thumbnailUrl, source: 'thumbnail', postUrl: '', publishedAt: '', caption: '' });
+  }
   if (status.avatarUrl) {
     push({ url: status.avatarUrl, source: 'avatar', postUrl: '', publishedAt: '', caption: '' });
   }
@@ -1595,6 +1608,53 @@ function streamerNickname(item) {
     : (item.title || status.nickname || item.login || item.content);
 }
 
+/* 雙平台主播（SOOP 卡同時掛 Twitch 帳號）：後端回傳 twitchLogin/twitch；
+   舊 GAS 沒有欄位時用內建預設對應，至少顯示 Twitch 前往頻道按鈕。 */
+const DEFAULT_TWITCH_LOGINS = { milkkim123: 'mooyoo__' };
+
+function getTwitchLogin(item) {
+  if (!item || item.platform !== 'soop') return '';
+  return String(item.twitchLogin || DEFAULT_TWITCH_LOGINS[item.content] || '')
+    .trim().toLowerCase();
+}
+
+function getTwitchStatus(item) {
+  const login = getTwitchLogin(item);
+  if (!login) return null;
+  const twitch = (item && item.twitch) || {};
+  return Object.assign({
+    isLive: false,
+    viewerCount: 0,
+    title: '',
+    liveUrl: 'https://www.twitch.tv/' + encodeURIComponent(login),
+    channelUrl: 'https://www.twitch.tv/' + encodeURIComponent(login)
+  }, twitch, { login: login });
+}
+
+/* 任一平台開台即算直播中；觀看人數取開台平台中較大者。 */
+function isItemLive(item) {
+  const status = (item && item.status) || {};
+  const twitch = getTwitchStatus(item);
+  return status.isLive === true || !!(twitch && twitch.isLive);
+}
+
+function itemViewerCount(item) {
+  const status = (item && item.status) || {};
+  const twitch = getTwitchStatus(item);
+  const counts = [];
+  if (status.isLive) counts.push(Number(status.viewerCount) || 0);
+  if (twitch && twitch.isLive) counts.push(Number(twitch.viewerCount) || 0);
+  return counts.length ? Math.max.apply(null, counts) : 0;
+}
+
+function itemLiveTitle(item) {
+  const status = (item && item.status) || {};
+  if (status.isLive && status.title) return status.title;
+  const twitch = getTwitchStatus(item);
+  if (twitch && twitch.isLive && twitch.title) return twitch.title;
+  return '';
+}
+
 function platformBadgeHtml(item) {
   if (item.platform === 'twitch') return '<span class="badge-twitch">Twitch</span>';
   if (item.platform === 'panda') return '<span class="badge-panda">PandaLive</span>';
@@ -1606,7 +1666,7 @@ function updateLiveStats() {
   const totalEl = document.getElementById('totalStat');
   if (liveEl) {
     liveEl.textContent = String(
-      streamers.filter(item => item.status && item.status.isLive).length);
+      streamers.filter(item => isItemLive(item)).length);
   }
   if (totalEl) totalEl.textContent = String(streamers.length);
 }
@@ -1636,7 +1696,7 @@ function clearListFilters() {
 
 function matchesListFilter(item) {
   const status = item.status || {};
-  if (listFilter === 'live' && !status.isLive) return false;
+  if (listFilter === 'live' && !isItemLive(item)) return false;
   if (listFilter === 'soop' && item.platform !== 'soop') return false;
   if (listFilter === 'twitch' && item.platform !== 'twitch') return false;
   if (listFilter === 'panda' && item.platform !== 'panda') return false;
@@ -1737,10 +1797,10 @@ function renderCards(animate = true) {
 
   cardList.innerHTML = visible.map((item, index) => {
     const status = item.status || {};
-    const isLive = status.isLive === true;
+    const isLive = isItemLive(item);
     const isTwitch = item.platform === 'twitch';
     const nickname = streamerNickname(item);
-    const viewer = Number(status.viewerCount || 0);
+    const viewer = itemViewerCount(item);
     const idLabel = item.login || item.content;
     const selected = currentSelectedId === item.cardKey;
     const cover = getFeaturedImages(item)[0];
@@ -1780,7 +1840,7 @@ function renderCards(animate = true) {
               <h3 class="card-name">${escapeHtml(nickname)}</h3>
             </div>
             <div class="card-meta">${metaLine}</div>
-            ${isLive && status.title ? `<div class="card-stream-title">${escapeHtml(status.title)}</div>` : ''}
+            ${isLive && itemLiveTitle(item) ? `<div class="card-stream-title">${escapeHtml(itemLiveTitle(item))}</div>` : ''}
           </div>
         </div>
       </article>`;
@@ -2264,12 +2324,16 @@ function selectStreamer(id) {
   document.getElementById('detailTitle').textContent = nickname;
   document.getElementById('detailId').textContent = 'ID：' + idValue;
 
+  const twitchStatus = getTwitchStatus(item);
+  const dualPlatform = !!twitchStatus;
+  const anyLive = isItemLive(item);
+
   const dot = document.getElementById('detailLiveDot');
-  dot.classList.toggle('hidden', !status.isLive);
+  dot.classList.toggle('hidden', !anyLive);
 
   const detailStatus = document.getElementById('detailStatus');
 
-  if (status.isLive) {
+  if (anyLive) {
     detailStatus.innerHTML = `
       <div class="detail-live-box">
         <div class="flex items-center gap-2 font-extrabold" style="color:#FF8585">
@@ -2277,11 +2341,11 @@ function selectStreamer(id) {
           正在直播
         </div>
         <div class="mt-2 text-sm t-muted">
-          ${Number(status.viewerCount || 0).toLocaleString()} 人觀看
+          ${itemViewerCount(item).toLocaleString()} 人觀看
         </div>
-        ${status.title ? `
+        ${itemLiveTitle(item) ? `
           <div class="mt-1 text-sm t-muted">
-            ${escapeHtml(status.title)}
+            ${escapeHtml(itemLiveTitle(item))}
           </div>` : ''}
       </div>`;
   } else {
@@ -2304,18 +2368,46 @@ function selectStreamer(id) {
   enter.classList.remove('hidden');
   enter.classList.add('flex');
 
+  const platformSuffix = dualPlatform ? '（SOOP）' : '';
+
   if (status.isLive) {
     enter.href = liveUrl;
-    enterLabel.textContent = '進入直播';
+    enterLabel.textContent = '進入直播' + platformSuffix;
     enterDot.classList.remove('hidden');
     enter.classList.add('btn-live');
     enter.classList.remove('btn-ghost');
   } else {
     enter.href = channelUrl;
-    enterLabel.textContent = '前往頻道';
+    enterLabel.textContent = '前往頻道' + platformSuffix;
     enterDot.classList.add('hidden');
     enter.classList.remove('btn-live');
     enter.classList.add('btn-ghost');
+  }
+
+  // 雙平台主播的 Twitch 按鈕：依 Twitch 開台狀態切換。
+  const twitchBtn = document.getElementById('detailTwitchStream');
+  const twitchDot = document.getElementById('detailTwitchDot');
+  const twitchLabel = document.getElementById('detailTwitchLabel');
+
+  if (dualPlatform) {
+    twitchBtn.classList.remove('hidden');
+    twitchBtn.classList.add('flex');
+    if (twitchStatus.isLive) {
+      twitchBtn.href = twitchStatus.liveUrl;
+      twitchLabel.textContent = '進入直播（Twitch）';
+      twitchDot.classList.remove('hidden');
+      twitchBtn.classList.add('btn-live');
+      twitchBtn.classList.remove('btn-ghost');
+    } else {
+      twitchBtn.href = twitchStatus.channelUrl;
+      twitchLabel.textContent = '前往頻道（Twitch）';
+      twitchDot.classList.add('hidden');
+      twitchBtn.classList.remove('btn-live');
+      twitchBtn.classList.add('btn-ghost');
+    }
+  } else {
+    twitchBtn.classList.add('hidden');
+    twitchBtn.classList.remove('flex');
   }
 
   const ig = document.getElementById('detailIgLink');
@@ -3249,7 +3341,13 @@ function editStreamer(id) {
   );
   if (images === null) return;
 
-  updateStreamer(id, title, soopId, instagram, images);
+  const twitchLogin = prompt(
+    'Twitch 帳號（雙平台才填，可留白）：',
+    item.twitchLogin || ''
+  );
+  if (twitchLogin === null) return;
+
+  updateStreamer(id, title, soopId, instagram, images, twitchLogin);
 }
 
 async function editStreamerFromAdminData(id) {
@@ -3277,13 +3375,19 @@ async function editStreamerFromAdminData(id) {
     );
     if (images === null) return;
 
-    await updateStreamer(id, title, soopId, instagram, images);
+    const twitchLogin = prompt(
+      'Twitch 帳號（雙平台才填，可留白）：',
+      item.twitchLogin || ''
+    );
+    if (twitchLogin === null) return;
+
+    await updateStreamer(id, title, soopId, instagram, images, twitchLogin);
   } catch (error) {
     showToast(error.message || '讀取主播資料失敗', 'error');
   }
 }
 
-async function updateStreamer(id, title, soopId, instagram, images) {
+async function updateStreamer(id, title, soopId, instagram, images, twitchLogin) {
   try {
     const response = await callServer(
       'updateStreamer',
@@ -3292,7 +3396,8 @@ async function updateStreamer(id, title, soopId, instagram, images) {
       soopId,
       instagram,
       images,
-      adminPassword
+      adminPassword,
+      twitchLogin || ''
     );
 
     if (response && response.success === false) {
@@ -3314,6 +3419,7 @@ async function addStreamer() {
   const soopId = document.getElementById('newContent').value.trim();
   const instagram = document.getElementById('newInstagram').value.trim();
   const images = document.getElementById('newImages').value.trim();
+  const twitchLogin = document.getElementById('newTwitchLogin').value.trim();
 
   if (!title || !soopId) {
     showToast('請填寫主播綽號與 SOOP ID', 'error');
@@ -3329,7 +3435,8 @@ async function addStreamer() {
       soopId,
       instagram,
       images,
-      adminPassword
+      adminPassword,
+      twitchLogin
     );
 
     if (response && response.success === false) {
@@ -3340,6 +3447,7 @@ async function addStreamer() {
     document.getElementById('newContent').value = '';
     document.getElementById('newInstagram').value = '';
     document.getElementById('newImages').value = '';
+    document.getElementById('newTwitchLogin').value = '';
 
     await loadAdminData();
     listLoaded = false;

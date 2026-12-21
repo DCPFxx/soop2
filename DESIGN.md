@@ -287,7 +287,7 @@ components:
 
 - **streamer-card：** 整張卡可點、鍵盤可操作（Enter/空白鍵）。左上 LIVE/離線徽章、右上平台徽章、底部頭像 + 暱稱 + 觀看人數或 ID。頭像依序取 IG 最新貼文圖、手動圖片第一張、平台大頭貼、直播縮圖（開台中時；平台大頭貼常 404 或為空白預設圖，故真人照片優先），載入失敗自動換下一張，全部沒有才顯示暱稱首字圓形佔位；圖片牆區塊標題頭像共用同一邏輯。hover 時照片微放大、卡片上浮 4px；離線卡片照片降彩度，hover 時部分恢復。
 - **filter-chip：** 未啟用為 surface 底 + muted 字，啟用為 accent 底 + 深色字；高度 40px，符合觸控目標。
-- **button-primary / button-ghost / button-live：** 主要動作珊瑚紅、次要動作深灰底、進入直播專用直播紅。三者高度皆 44px、全圓，含 hover 與 active（微縮）狀態。詳情欄主按鈕永遠顯示：直播中為 button-live「進入直播」（含呼吸紅點）連直播間，未開台改 button-ghost「前往頻道」連各平台頻道頁（SOOP station、Twitch、PandaLive channel），確保沒直播也能進頻道。
+- **button-primary / button-ghost / button-live：** 主要動作珊瑚紅、次要動作深灰底、進入直播專用直播紅。三者高度皆 44px、全圓，含 hover 與 active（微縮）狀態。詳情欄主按鈕永遠顯示：直播中為 button-live「進入直播」（含呼吸紅點）連直播間，未開台改 button-ghost「前往頻道」連各平台頻道頁（SOOP station、Twitch、PandaLive channel），確保沒直播也能進頻道。雙平台主播（如金牛奶 SOOP + Twitch）維持一張卡，詳情欄並列 SOOP 與 Twitch 兩顆按鈕，標籤加平台名（「進入直播（SOOP）」「前往頻道（Twitch）」），各自依該平台開台狀態切換樣式；任一平台開台卡片即亮 LIVE，觀看人數取開台平台中較大者。
 - **input-field：** surface-2 底、line 邊框，focus 時 accent 邊框加 3px 光暈；placeholder 用 faint。
 - **live-pill / badge-soop / badge-twitch / badge-panda：** 小型全圓徽章，半透明深底確保壓在照片上仍可讀。
 - **精選圖片 carousel：** 中央主圖、左右鄰圖以 3D 透視退後；下方顯示圖片來源（IG 貼文日期與原貼文連結，或「手動精選圖片」）。自動輪播 3 秒，開啟燈箱時暫停。
