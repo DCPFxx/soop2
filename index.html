@@ -666,11 +666,26 @@ body.detail-open { overflow: hidden; }
   position: fixed; inset: 0; z-index: 100;
   background: rgba(5, 6, 7, .92);
   display: flex; align-items: center; justify-content: center; padding: 24px;
+  perspective: 1200px;
 }
 .lightbox.hidden { display: none; }
 .lightbox img {
   max-width: min(92vw, 1100px); max-height: 88vh;
   border-radius: var(--radius-thumb); object-fit: contain;
+  cursor: grab; touch-action: none; user-select: none;
+  -webkit-user-drag: none; will-change: transform;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, .55);
+  transition: transform .45s cubic-bezier(.34,1.56,.64,1), box-shadow .3s ease;
+}
+.lightbox img.lb-tilting {
+  transition: transform .15s ease-out, box-shadow .3s ease;
+  box-shadow: 0 34px 80px rgba(0, 0, 0, .65);
+}
+.lightbox img.lb-dragging { cursor: grabbing; transition: none; }
+.lightbox img.lb-enter { animation: lightboxPop .45s cubic-bezier(.34,1.9,.4,1); }
+@keyframes lightboxPop {
+  from { transform: scale(.72) rotate(-2deg); opacity: 0; }
+  to { transform: scale(1) rotate(0deg); opacity: 1; }
 }
 .lightbox-close, .lightbox-nav {
   position: absolute; width: 44px; height: 44px; border-radius: 999px;
@@ -721,11 +736,6 @@ body.detail-open { overflow: hidden; }
 }
 .gallery-thumb:hover .gallery-zoom-icon,
 .gallery-thumb:focus-visible .gallery-zoom-icon { opacity: 1; transform: scale(1); }
-.gallery-source-tag {
-  position: absolute; left: 8px; top: 8px; padding: 3px 7px; border-radius: 4px;
-  background: rgba(14, 15, 16, .78); color: var(--accent-soft);
-  font-size: 11px; font-weight: 800; letter-spacing: .05em;
-}
 .gallery-meta {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
   display: flex; align-items: center; gap: 7px; padding: 22px 40px 8px 8px;
@@ -1248,7 +1258,7 @@ body.custom-cursor-active, body.custom-cursor-active * { cursor: none; }
   <button type="button" class="lightbox-nav lightbox-nav-prev" onclick="lightboxGo(-1, event)" aria-label="上一張">
     <span class="material-symbols-outlined">chevron_left</span>
   </button>
-  <img id="lightboxImg" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="">
+  <img id="lightboxImg" draggable="false" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="">
   <button type="button" class="lightbox-nav lightbox-nav-next" onclick="lightboxGo(1, event)" aria-label="下一張">
     <span class="material-symbols-outlined">chevron_right</span>
   </button>
@@ -2276,7 +2286,6 @@ function renderGallery() {
            onclick="openGalleryLightbox(${index})">
         <img src="${escapeAttr(image.url)}" alt="${escapeAttr(nickname)}" loading="lazy"
              onerror="this.closest('.gallery-thumb').style.display='none';">
-        ${image.source === 'ig' ? '<span class="gallery-source-tag">IG</span>' : ''}
         ${isVideo ? '<span class="gallery-play-badge material-symbols-outlined" aria-hidden="true">play_arrow</span>' : ''}
         <span class="gallery-meta">
           ${renderAvatar(item, 'gallery')}
@@ -2881,6 +2890,9 @@ function closeDetail() {
 
   const box = document.getElementById('lightbox');
   if (box) box.classList.add('hidden');
+  document.body.style.overflow = '';
+  const lbImg = document.getElementById('lightboxImg');
+  if (lbImg) { lbImg.style.transform = ''; lbImg.classList.remove('lb-enter', 'lb-tilting', 'lb-dragging'); }
 }
 
 function startCarousel() {
@@ -2922,6 +2934,7 @@ function openLightbox(index) {
 
   const box = document.getElementById('lightbox');
   if (box) box.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
 
   // 開燈箱時暫停背景輪播，避免使用者放大看圖時卡片還在轉。
   stopCarousel();
@@ -2943,6 +2956,12 @@ function renderLightbox() {
   document.querySelectorAll('.lightbox-nav').forEach(btn => {
     btn.classList.toggle('hidden', !multi);
   });
+
+  // 展開/切換時彈跳進場（reduced-motion 由全域規則停用動畫）
+  img.style.transform = '';
+  img.classList.remove('lb-enter');
+  void img.offsetWidth;
+  img.classList.add('lb-enter');
 }
 
 function lightboxGo(direction, event) {
@@ -2962,12 +2981,101 @@ function closeLightbox(event) {
 
   const box = document.getElementById('lightbox');
   if (box) box.classList.add('hidden');
+  document.body.style.overflow = '';
+  const lbImg = document.getElementById('lightboxImg');
+  if (lbImg) { lbImg.style.transform = ''; lbImg.classList.remove('lb-enter', 'lb-tilting', 'lb-dragging'); }
 
   // 詳細面板還開著的話，恢復輪播。
   if (currentSelectedId !== null) {
     startCarousel();
   }
 }
+
+/* 燈箱互動：hover tilt、拖曳跟隨+放開彈回、左右拖切換；
+   短點擊（位移小）開該圖片網址，拖曳放開不觸發跳轉。 */
+(function initLightboxMotion() {
+  const img = document.getElementById('lightboxImg');
+  if (!img) return;
+  const reduced = () => window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let dragging = false, moved = false, suppressClick = false;
+  let startX = 0, startY = 0, dx = 0, dy = 0, pointerId = null;
+
+  img.addEventListener('animationend', () => img.classList.remove('lb-enter'));
+
+  img.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    dragging = true; moved = false; dx = 0; dy = 0;
+    startX = event.clientX; startY = event.clientY;
+    pointerId = event.pointerId;
+    try { img.setPointerCapture(pointerId); } catch (e) {}
+    img.classList.remove('lb-enter', 'lb-tilting');
+    img.classList.add('lb-dragging');
+    event.preventDefault();
+  });
+
+  img.addEventListener('pointermove', (event) => {
+    if (dragging && event.pointerId === pointerId) {
+      dx = event.clientX - startX;
+      dy = event.clientY - startY;
+      if (Math.hypot(dx, dy) > 6) moved = true;
+      if (moved) {
+        const rot = reduced() ? 0 : Math.max(-10, Math.min(10, dx * 0.04));
+        img.style.transform =
+          'translate(' + dx + 'px,' + (dy * 0.35) + 'px) rotate(' + rot + 'deg) scale(1.02)';
+      }
+      return;
+    }
+    // hover tilt：只有精細指標（滑鼠）且非 reduced-motion
+    if (event.pointerType !== 'mouse' || reduced()) return;
+    if (window.matchMedia &&
+        !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    const rect = img.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const px = (event.clientX - rect.left) / rect.width - 0.5;
+    const py = (event.clientY - rect.top) / rect.height - 0.5;
+    img.classList.add('lb-tilting');
+    img.style.transform =
+      'rotateX(' + (-py * 12).toFixed(2) + 'deg) rotateY(' +
+      (px * 12).toFixed(2) + 'deg) scale(1.03)';
+  });
+
+  function endDrag(event) {
+    if (!dragging || event.pointerId !== pointerId) return;
+    dragging = false; pointerId = null;
+    img.classList.remove('lb-dragging');
+    suppressClick = moved;
+    const shouldSwitch = moved && Math.abs(dx) > 70 &&
+      carouselImages.length > 1;
+    const direction = dx < 0 ? 1 : -1;
+    img.style.transform = '';
+    if (shouldSwitch) {
+      lightboxGo(direction);
+    } else if (!moved && event.type === 'pointerup') {
+      // 短點擊：傳送到該圖片網址（IG 原貼文優先，否則圖片本身）
+      const current = carouselImages[lightboxIndex];
+      const target = !current ? ''
+        : (typeof current === 'string' ? current : (current.postUrl || current.url));
+      if (target) window.open(target, '_blank', 'noopener');
+    }
+    dx = 0; dy = 0; moved = false;
+  }
+  img.addEventListener('pointerup', endDrag);
+  img.addEventListener('pointercancel', endDrag);
+
+  img.addEventListener('pointerleave', () => {
+    if (dragging) return;
+    img.classList.remove('lb-tilting');
+    img.style.transform = '';
+  });
+
+  // click 只擋冒泡（避免關燈箱）；跳轉在 pointerup 短點擊時處理，
+  // 拖曳放開後的 click 不會再觸發任何事。
+  img.addEventListener('click', (event) => {
+    event.stopPropagation();
+    suppressClick = false;
+  });
+})();
 
 document.addEventListener('keydown', (event) => {
   const box = document.getElementById('lightbox');
