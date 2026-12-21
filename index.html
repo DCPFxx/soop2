@@ -832,10 +832,21 @@ body.detail-open { overflow: hidden; }
   display: flex; align-items: center; justify-content: center;
   background: var(--bg-deep); border-bottom: 1px solid var(--line);
 }
-.bg-marquee-track { display: flex; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bg-marquee-track span { font-size: 12px; font-weight: 600; color: var(--muted); padding: 0 18px; }
+.bg-marquee-track { display: flex; align-items: center; max-width: 100%; white-space: nowrap; overflow: hidden; }
+.bg-marquee-track .announce-text { font-size: 12px; font-weight: 600; color: var(--muted); padding-left: 18px; overflow: hidden; text-overflow: ellipsis; }
+/* 公告 Typewriter 游標：SOOP 藍閃爍，寬度固定避免打字時版面跳動 */
+.typewriter-cursor {
+  display: inline-block; width: 1ch; margin-right: 18px;
+  font-size: 12px; font-weight: 700; color: var(--accent);
+  animation: typewriterBlink 1s steps(1) infinite;
+}
+@keyframes typewriterBlink { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }
 @media (max-width: 767px) {
-  .bg-marquee-track span { font-size: 11px; padding: 0 10px; }
+  .bg-marquee-track .announce-text { font-size: 11px; padding-left: 10px; }
+  .typewriter-cursor { font-size: 11px; margin-right: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .typewriter-cursor { display: none; }
 }
 #appMain { position: relative; z-index: 1; }
 
@@ -884,9 +895,9 @@ body.custom-cursor-active, body.custom-cursor-active * { cursor: none; }
 
 <img id="customCursor" class="custom-cursor-img" alt="" draggable="false" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
 
-<div class="bg-marquee-layer" aria-hidden="true">
-  <div class="bg-marquee-track">
-    <span>歡迎各位薛寶推薦喜歡的主播，在上方欄位可以進行推薦 ★</span>
+<div class="bg-marquee-layer" role="note" aria-label="歡迎各位薛寶推薦喜歡的主播，在上方欄位可以進行推薦 ★">
+  <div class="bg-marquee-track" aria-hidden="true">
+    <span class="announce-text" id="announceTypewriter">歡迎各位薛寶推薦喜歡的主播，在上方欄位可以進行推薦 ★</span><span class="typewriter-cursor" id="announceCursor">▍</span>
   </div>
 </div>
 
@@ -1265,6 +1276,48 @@ body.custom-cursor-active, body.custom-cursor-active * { cursor: none; }
 </div>
 
 <script>
+/*
+ * 公告條 Typewriter：進頁面逐字打出，打完停留，
+ * 每 30 秒快速刪字後重打；分頁不可見時跳過該次重播。
+ * reduced-motion 直接完整顯示、不重播。
+ */
+(function initAnnounceTypewriter() {
+  const el = document.getElementById('announceTypewriter');
+  if (!el) return;
+  const FULL_TEXT = el.textContent;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const TYPE_MS = 80;        // 每字間隔
+  const PUNCT_PAUSE_MS = 320; // 標點後稍停
+  const DELETE_MS = 24;       // 重播前快速刪字
+  const REPLAY_MS = 30000;    // 每 30 秒重播一次
+  let timer = null;
+  let typing = false;
+
+  function typeFrom(index) {
+    typing = true;
+    el.textContent = FULL_TEXT.slice(0, index);
+    if (index >= FULL_TEXT.length) { typing = false; return; }
+    const ch = FULL_TEXT[index - 1];
+    const delay = ch && '，。、★'.includes(ch) ? PUNCT_PAUSE_MS : TYPE_MS;
+    timer = setTimeout(() => typeFrom(index + 1), delay);
+  }
+
+  function deleteThenType() {
+    typing = true;
+    const current = el.textContent;
+    if (current.length === 0) { typeFrom(0); return; }
+    el.textContent = current.slice(0, -1);
+    timer = setTimeout(deleteThenType, DELETE_MS);
+  }
+
+  typeFrom(0);
+  setInterval(() => {
+    if (document.hidden || typing) return;
+    clearTimeout(timer);
+    deleteThenType();
+  }, REPLAY_MS);
+})();
+
 /*
  * 自訂動畫游標（.ani 檔案裡拆出來的 3 幀畫面，改用 JS
  * 逐格切換模擬動畫，因為瀏覽器的 CSS cursor 不支援
