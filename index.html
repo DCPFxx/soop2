@@ -157,6 +157,8 @@ a { color: inherit; }
   transition: border-color .15s ease;
 }
 .request-example a:hover img { border-color: var(--line-strong); }
+.request-id-hint { margin-top: 6px; font-size: 13px; font-weight: 700; color: var(--accent-soft); overflow-wrap: anywhere; }
+.request-id-hint code { font-family: inherit; color: var(--ink); }
 .card-surface {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -1105,7 +1107,8 @@ body.custom-cursor-active, body.custom-cursor-active * { cursor: none; }
     <div class="space-y-5">
       <div>
         <label class="block text-sm font-semibold t-ink mb-1.5">SOOP ID</label>
-        <input class="w-full input-field rounded-xl px-4 py-3" id="requestId" maxlength="50" placeholder="例如：roger9527">
+        <input class="w-full input-field rounded-xl px-4 py-3" id="requestId" maxlength="50" placeholder="例如：roger9527" aria-describedby="requestIdHint">
+        <p class="request-id-hint" id="requestIdHint">★ 網址後面的數字不用填寫，例如 play.sooplive.com/mj0128/299469671 只填 <code>mj0128</code></p>
       </div>
       <div>
         <label class="block text-sm font-semibold t-ink mb-1.5">主播綽號</label>
