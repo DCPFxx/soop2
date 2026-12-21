@@ -145,6 +145,18 @@ a { color: inherit; }
   padding: 20px;
 }
 .panel h2 { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+
+/* 推薦頁 SOOP ID 範例圖 */
+.request-example { margin: 0 0 24px; }
+.request-example figcaption { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 8px; }
+.request-example a { display: block; max-width: 640px; border-radius: var(--radius-panel); }
+.request-example a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.request-example img {
+  display: block; width: 100%; height: auto;
+  border: 1px solid var(--line); border-radius: var(--radius-panel);
+  transition: border-color .15s ease;
+}
+.request-example a:hover img { border-color: var(--line-strong); }
 .card-surface {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -1083,6 +1095,13 @@ body.custom-cursor-active, body.custom-cursor-active * { cursor: none; }
     </h2>
     <p class="t-muted text-sm mb-6">如果你希望列表加入某位 SOOP 主播，可以在這裡推薦。</p>
 
+    <figure class="request-example">
+      <figcaption>SOOP ID 怎麼找？範例（點圖放大）</figcaption>
+      <a href="soop-id-example.svg" target="_blank" rel="noopener">
+        <img src="soop-id-example.svg" width="1200" height="835" loading="lazy" alt="範例：SOOP 直播網址 play.sooplive.com/mj0128/299469671 中，mj0128 就是 SOOP ID，後面的數字不用填寫">
+      </a>
+    </figure>
+
     <div class="space-y-5">
       <div>
         <label class="block text-sm font-semibold t-ink mb-1.5">SOOP ID</label>
@@ -1716,7 +1735,30 @@ function normalizeIgTimestamp(value) {
   return isNaN(time) || time <= 0 ? '' : time;
 }
 
-function normalizeIgPost(post) {
+function igPostIdSet(posts) {
+  const ids = new Set();
+  (Array.isArray(posts) ? posts : []).forEach(post => {
+    const id = post && (post.id || post.postId);
+    if (id) ids.add(String(id));
+  });
+  return ids;
+}
+
+/*
+ * 多圖貼文的第 N 張在後端以 postId「<短碼>-N」去重（例如 DhEHwy4kzLk-3），
+ * 但舊推送把連結也存成 /p/<短碼>-N/，那個網址打不開。只要同一批資料裡
+ * 同時有原貼文 <短碼>，就把連結還原成 /p/<短碼>/?img_index=N；
+ * 沒有原貼文時不動，避免誤改短碼本身以 -數字 結尾的真實貼文。
+ */
+function normalizeIgPostUrl(postUrl, id, knownIds) {
+  const url = String(postUrl || '').trim();
+  const m = url.match(/^(https?:\/\/(?:www\.)?instagram\.com\/p\/)([A-Za-z0-9_]+)-([2-9]\d*)\/?(?:\?[^#]*)?$/i);
+  if (!m || String(id || '') !== m[2] + '-' + m[3]) return url;
+  if (!knownIds || !knownIds.has(m[2])) return url;
+  return m[1] + m[2] + '/?img_index=' + m[3];
+}
+
+function normalizeIgPost(post, knownIds) {
   if (!post || typeof post !== 'object') return null;
   const username = parseInstagramUsername(post.username);
   let publishedAt = '';
@@ -1731,7 +1773,8 @@ function normalizeIgPost(post) {
     username: username,
     nickname: String(post.nickname || post.streamerName || '').trim(),
     imageUrl: String(post.imageUrl || post.thumbnail || post.image || '').trim(),
-    postUrl: String(post.postUrl || post.url || '').trim(),
+    postUrl: normalizeIgPostUrl(post.postUrl || post.url || '',
+      post.id || post.postId || '', knownIds),
     publishedAt: publishedAt,
     caption: String(post.caption || ''),
     type: String(post.type || ''),
@@ -1742,8 +1785,9 @@ function normalizeIgPost(post) {
 
 function buildIgIndex(posts) {
   const index = {};
+  const knownIds = igPostIdSet(posts);
   (Array.isArray(posts) ? posts : []).forEach(rawPost => {
-    const post = normalizeIgPost(rawPost);
+    const post = normalizeIgPost(rawPost, knownIds);
     // 只有帳號、沒有圖的貼文不進索引，避免精選圖片/頭貼出現破圖條目。
     if (!post || !post.username || !post.imageUrl) return;
     if (!index[post.username]) index[post.username] = [];
@@ -2449,8 +2493,10 @@ async function loadInstagramFeed(forceRefresh = false) {
       throw new Error(response && response.error ? response.error : '取得資料失敗');
     }
 
-    igPosts = (Array.isArray(response.data) ? response.data : [])
-      .map(post => normalizeIgPost(post))
+    const rawIgPosts = Array.isArray(response.data) ? response.data : [];
+    const knownIgIds = igPostIdSet(rawIgPosts);
+    igPosts = rawIgPosts
+      .map(post => normalizeIgPost(post, knownIgIds))
       .filter(post => post !== null);
 
     if (!unreadOnly) {

@@ -399,6 +399,7 @@ Flat：層次靠面階層（bg → surface → surface-2 → surface-3）與 1px
 - **回到頂端 back-to-top：** 右下 48px 圓鈕、半透明深灰底 + blur，捲動 >400px 淡入，hover 變不透明，手機避開底部導覽（bottom 88px+safe-area），z 60 低於詳情遮罩，reduced-motion 直接跳頂。
 - **圖片牆 gallery-thumb：** 依 IG 更新時間降冪的統一比例格、捲入時漸入彈出；底部漸層標主播與日期，reel 中央半透明播放角標；hover 整格上浮 4px 放大 1.02 + 浮起陰影、圖片放大 1.09 微亮、zoom 圖示由 .75 彈到 1，縮放明顯可感。
 - **燈箱 lightbox：** 展開/切換彈跳進場（scale .72→1 overshoot cubic-bezier(.34,1.9,.4,1)，reduced-motion 停用）；hover tilt 跟隨滑鼠（perspective rotateX/Y ±6deg + scale 1.03 + 深陰影，移開彈回，觸控不觸發）；按住拖曳圖片跟隨位移帶旋轉（dx*0.04，上限 ±10deg），放開彈回，左右拖超過 70px 切換上/下一張（觸控亦可，開啟時鎖頁面捲動）；短點擊（位移 ≤6px）開該圖片網址（IG 原貼文優先），拖曳放開不觸發跳轉。
+- **推薦頁範例圖 request-example：** 表單上方放 SOOP ID 找法截圖（`soop-id-example.svg`，與 index.html 同目錄相對路徑；snapshot push 只收 UTF-8 文字檔，故壓縮 JPEG 以 base64 包進 SVG，manifest 須含此檔），標題「SOOP ID 怎麼找？範例（點圖放大）」，圖片 100% 寬（max 640px）、panel 圓角加 line 邊框、hover 邊框加深，點擊新分頁開原圖；alt 寫明網址中哪段是 ID、後面數字不用填。
 - **IG 通知卡片：** 未讀以 accent 藍左側強調條 + 「未讀」標籤表示，不只靠顏色；hover 微上浮 2px。
 - **空狀態 / 錯誤狀態 / 骨架：** 空狀態說明下一步並附清除篩選按鈕；骨架卡用 16:9 縮圖比例，與真卡同網格，避免版面跳動。
 
