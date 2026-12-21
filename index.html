@@ -2731,8 +2731,6 @@ function updateCarouselSource(activeIndex) {
         ? ' · <a href="' + escapeAttr(image.postUrl) +
           '" target="_blank" rel="noopener noreferrer">查看原貼文</a>'
         : '');
-  } else if (image.source === 'manual') {
-    el.textContent = '手動精選圖片';
   } else {
     el.textContent = '';
   }
