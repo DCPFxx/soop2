@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Midnight Stage
-description: SOOP 主播列表的深色設計系統。深炭黑舞台底、米白文字、珊瑚紅強調直播狀態，主播照片是畫面主角；平台色（SOOP 藍、Twitch 紫）只出現在徽章，不做背景。
+description: SOOP 主播列表的深色設計系統。深炭黑舞台底、米白文字、珊瑚紅強調直播狀態，主播照片是畫面主角；平台色（SOOP 藍、Twitch 紫、PandaLive 粉）只出現在徽章，不做背景。
 colors:
   primary: "#FF4D6D"
   bg: "#0F0F13"
@@ -23,6 +23,7 @@ colors:
   live: "#E02424"
   soop: "#8FC2FF"
   twitch: "#C4A6FF"
+  panda: "#FF9EC6"
   success: "#3ECF8E"
   danger: "#FF8585"
   lava-coral: "#FF4D6D"
@@ -153,6 +154,12 @@ components:
     typography: "{typography.label}"
     rounded: "{rounded.full}"
     padding: 10px
+  badge-panda:
+    backgroundColor: "{colors.bg}"
+    textColor: "{colors.panda}"
+    typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    padding: 10px
   live-pill:
     backgroundColor: "{colors.live}"
     textColor: "#FFFFFF"
@@ -243,7 +250,7 @@ components:
 - **accent (#FF4D6D)：** 珊瑚紅，唯一的主要強調色。用於主要按鈕、選取狀態、篩選啟用、未讀標記與焦點環。按鈕文字用深色 `accent-ink` 而非白字，確保對比達標。
 - **accent-soft (#FF8FA5)：** accent 的淺色版，用於深底上的連結與小標籤文字。
 - **live (#E02424)：** 直播專用紅，只出現在 LIVE 徽章、呼吸點與「進入直播」按鈕，看到紅色就等於正在直播，不與其他語意混用。
-- **soop (#8FC2FF) / twitch (#C4A6FF)：** 平台識別色，只用在徽章文字。刻意不用於背景或大面積色塊，避免畫面被平台色切碎。
+- **soop (#8FC2FF) / twitch (#C4A6FF) / panda (#FF9EC6)：** 平台識別色，只用在徽章文字。panda 取 PandaLive 品牌粉紅的淺色版，與珊瑚紅 accent（#FF4D6D）拉開明度與彩度，避免徽章被誤認成強調色。刻意不用於背景或大面積色塊，避免畫面被平台色切碎。
 - **success / danger：** 狀態色，用於管理後台的推薦狀態與錯誤訊息文字。
 
 ## Typography
@@ -258,7 +265,7 @@ components:
 - 內容最大寬度 1240px，左右 padding 16–24px。間距遵循 4/8px 節奏：元件內 8–16px、區塊間 24–40px。
 - 主播列表是圖片優先的卡片網格：手機單欄（480px 以上兩欄）、桌機三欄，卡片封面固定 4:5 直式比例，與 IG 貼文圖的常見比例一致，裁切最少。
 - 頂部 header 顯示站名、直播中人數與收藏總數、最後更新時間；主導覽 sticky 在桌機頂部，手機改為底部固定導覽列，拇指好按。
-- 列表上方工具列：搜尋框 + 篩選 chips（全部 / 直播中 / SOOP / Twitch）+ 更新按鈕，篩選即時生效、不打 API。
+- 列表上方工具列：搜尋框 + 篩選 chips（全部 / 直播中 / SOOP / Twitch / PandaLive）+ 更新按鈕，篩選即時生效、不打 API。
 - 主播詳情：桌機是右側欄（420px，sticky 停在頂部下方，點列表下方主播時不必滑回上面；側欄容器用 `overflow: clip` 裁切展開動畫、不破壞 sticky），手機是底部抽屜（最高 88dvh）加遮罩，有明確關閉按鈕與 Esc 支援。
 - 圖片牆用 CSS columns 做 masonry 感排版，圖片比例在 4:5、1:1、3:4 間交錯；IG 通知卡片桌機左圖右文、手機上圖下文。
 
@@ -282,7 +289,7 @@ components:
 - **filter-chip：** 未啟用為 surface 底 + muted 字，啟用為 accent 底 + 深色字；高度 40px，符合觸控目標。
 - **button-primary / button-ghost / button-live：** 主要動作珊瑚紅、次要動作深灰底、進入直播專用直播紅。三者高度皆 44px、全圓，含 hover 與 active（微縮）狀態。
 - **input-field：** surface-2 底、line 邊框，focus 時 accent 邊框加 3px 光暈；placeholder 用 faint。
-- **live-pill / badge-soop / badge-twitch：** 小型全圓徽章，半透明深底確保壓在照片上仍可讀。
+- **live-pill / badge-soop / badge-twitch / badge-panda：** 小型全圓徽章，半透明深底確保壓在照片上仍可讀。
 - **精選圖片 carousel：** 中央主圖、左右鄰圖以 3D 透視退後；下方顯示圖片來源（IG 貼文日期與原貼文連結，或「手動精選圖片」）。自動輪播 3 秒，開啟燈箱時暫停。
 - **IG 通知卡片：** 未讀以 accent 左側強調條 + 「未讀」標籤表示，不只靠顏色；圖片放大到 4:5 直式，與精選圖片一致。
 - **空狀態 / 錯誤狀態 / 骨架：** 空狀態說明下一步能做什麼並附清除篩選按鈕；錯誤狀態附重新載入；載入用固定比例骨架卡，避免版面跳動。

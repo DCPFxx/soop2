@@ -58,6 +58,8 @@ tailwind.config = {
   --soop-tint: rgba(77, 163, 255, .16);
   --twitch: #C4A6FF;
   --twitch-tint: rgba(145, 70, 255, .20);
+  --panda: #FF9EC6;
+  --panda-tint: rgba(255, 77, 141, .20);
   --success: #3ECF8E;
   --danger: #FF8585;
   --danger-tint: rgba(224, 36, 36, .14);
@@ -283,12 +285,13 @@ input.input-field:focus, textarea.input-field:focus { outline: none; border-colo
 .live-pill { background: var(--live); color: #FFF; }
 .live-pill .live-dot { width: 6px; height: 6px; border-radius: 999px; background: #FFF; }
 .offline-pill { background: rgba(15, 15, 19, .72); color: var(--muted); border: 1px solid rgba(255,255,255,.14); }
-.badge-soop, .badge-twitch {
+.badge-soop, .badge-twitch, .badge-panda {
   padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .04em;
   background: rgba(15, 15, 19, .72); border: 1px solid rgba(255,255,255,.14);
 }
 .badge-soop { color: var(--soop); }
 .badge-twitch { color: var(--twitch); }
+.badge-panda { color: var(--panda); }
 .card-bottom { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 16px; }
 .card-name-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .card-avatar {
@@ -683,6 +686,7 @@ body.custom-cursor-active, body.custom-cursor-active * { cursor: none; }
       <button type="button" class="filter-chip" data-filter="live" aria-pressed="false" onclick="setListFilter('live', this)">直播中</button>
       <button type="button" class="filter-chip" data-filter="soop" aria-pressed="false" onclick="setListFilter('soop', this)">SOOP</button>
       <button type="button" class="filter-chip" data-filter="twitch" aria-pressed="false" onclick="setListFilter('twitch', this)">Twitch</button>
+      <button type="button" class="filter-chip" data-filter="panda" aria-pressed="false" onclick="setListFilter('panda', this)">PandaLive</button>
     </div>
     <button id="refreshBtn" class="btn-ghost btn-sm" onclick="loadStreamers(true)">
       <span class="material-symbols-outlined text-[20px]">sync</span>
@@ -725,9 +729,12 @@ body.custom-cursor-active, body.custom-cursor-active * { cursor: none; }
           <span class="material-symbols-outlined text-[20px]">photo_camera</span>Instagram
         </a>
 
+        <a class="hidden btn-ghost btn-sm mb-5" href="#" id="detailChannelLink" target="_blank" rel="noopener noreferrer">
+          <span class="material-symbols-outlined text-[20px]">smart_display</span>PandaLive 頻道
+        </a>
+
         <div>
           <strong class="t-ink font-bold block">精選圖片</strong>
-          <p class="text-xs t-faint mt-1">自動抓取 IG 最新貼文，手動圖片為備援。</p>
           <div class="carousel-wrap">
             <div class="carousel-wall" id="carousel"></div>
             <button type="button" class="carousel-nav carousel-nav-prev" id="carouselPrevBtn" onclick="goCarousel(-1)" aria-label="上一張">
@@ -856,7 +863,6 @@ body.custom-cursor-active, body.custom-cursor-active * { cursor: none; }
         <div class="md:col-span-3">
           <label class="block text-sm font-semibold t-ink mb-1">圖片牆網址（可貼多張，用逗號或換行分隔，最多 8 張）</label>
           <textarea class="w-full input-field rounded-xl px-3 py-2 text-sm" id="newImages" rows="2" placeholder="https://... , https://..."></textarea>
-          <p class="field-note">精選圖片已自動抓 IG 最新貼文，手動圖片為備援（IG 沒有新圖時才會補上）。</p>
         </div>
       </div>
       <button id="addBtn" class="btn-primary btn-sm" onclick="addStreamer()">新增</button>
@@ -898,7 +904,6 @@ body.custom-cursor-active, body.custom-cursor-active * { cursor: none; }
         <div class="md:col-span-3">
           <label class="block text-sm font-semibold t-ink mb-1">圖片牆網址（可貼多張，用逗號或換行分隔，最多 8 張）</label>
           <textarea class="w-full input-field rounded-xl px-3 py-2 text-sm" id="newTwitchImages" rows="2" placeholder="https://... , https://..."></textarea>
-          <p class="field-note">精選圖片已自動抓 IG 最新貼文，手動圖片為備援（IG 沒有新圖時才會補上）。</p>
         </div>
       </div>
       <button id="addTwitchBtn" class="btn-primary btn-sm" onclick="addTwitchStreamer()">新增</button>
@@ -912,6 +917,39 @@ body.custom-cursor-active, body.custom-cursor-active * { cursor: none; }
         </div>
       </div>
       <div class="space-y-3" id="adminTwitchStreamers">載入中...</div>
+    </div>
+
+    <div class="panel rounded-3xl p-5 sm:p-6">
+      <h2 class="text-xl font-bold mb-4 t-ink flex items-center gap-2"><span class="material-symbols-outlined t-accent">person_add</span>新增 PandaLive 追蹤主播</h2>
+      <div class="grid gap-4 md:grid-cols-3 mb-4">
+        <div>
+          <label class="block text-sm font-semibold t-ink mb-1">暱稱</label>
+          <input class="w-full input-field rounded-xl px-3 py-2 text-sm" id="newPandaTitle">
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-sm font-semibold t-ink mb-1">PandaLive 帳號（userId，或直接貼頻道網址）</label>
+          <input class="w-full input-field rounded-xl px-3 py-2 text-sm" id="newPandaLogin" placeholder="例如 hahop123 或 https://www.pandalive.co.kr/channel/hahop123">
+        </div>
+        <div>
+          <label class="block text-sm font-semibold t-ink mb-1">Instagram</label>
+          <input class="w-full input-field rounded-xl px-3 py-2 text-sm" id="newPandaInstagram" placeholder="帳號或完整網址">
+        </div>
+        <div class="md:col-span-3">
+          <label class="block text-sm font-semibold t-ink mb-1">圖片牆網址（可貼多張，用逗號或換行分隔，最多 8 張）</label>
+          <textarea class="w-full input-field rounded-xl px-3 py-2 text-sm" id="newPandaImages" rows="2" placeholder="https://... , https://..."></textarea>
+        </div>
+      </div>
+      <button id="addPandaBtn" class="btn-primary btn-sm" onclick="addPandaStreamer()">新增</button>
+    </div>
+
+    <div class="panel rounded-3xl p-5 sm:p-6">
+      <div class="flex justify-between items-center mb-4">
+        <div>
+          <h2 class="text-xl font-bold t-ink flex items-center gap-2"><span class="material-symbols-outlined" style="color:var(--panda)">smart_display</span>PandaLive 追蹤名單</h2>
+          <p class="text-sm t-muted">拖曳卡片即可重新排序。</p>
+        </div>
+      </div>
+      <div class="space-y-3" id="adminPandaStreamers">載入中...</div>
     </div>
 
   </div>
@@ -1069,6 +1107,7 @@ async function callServer(functionName, ...args) {
 
   const isGet = functionName === 'getAllSoopStatus' ||
                functionName === 'getAllTwitchStatus' ||
+               functionName === 'getAllPandaStatus' ||
                functionName === 'getHealth';
 
   let response;
@@ -1176,13 +1215,19 @@ async function loadStreamers(forceRefresh = false) {
     if (forceRefresh) {
       await Promise.all([
         callServer('clearSoopCache'),
-        callServer('clearTwitchCache')
+        callServer('clearTwitchCache'),
+        callServer('clearPandaCache').catch(() => null)
       ]);
     }
 
-    const [soopResponse, twitchResponse] = await Promise.all([
+    const [soopResponse, twitchResponse, pandaResponse] = await Promise.all([
       callServer('getAllSoopStatus'),
-      callServer('getAllTwitchStatus')
+      callServer('getAllTwitchStatus'),
+      // PandaLive 查詢失敗（例如後端尚未部署新版）不拖垮整個列表。
+      callServer('getAllPandaStatus').catch(error => ({
+        success: false,
+        error: error && error.message ? error.message : String(error)
+      }))
     ]);
 
     if (!soopResponse || soopResponse.success === false) {
@@ -1208,7 +1253,16 @@ async function loadStreamers(forceRefresh = false) {
           }))
       : [];
 
-    streamers = soopList.concat(twitchList).sort((a, b) => {
+    const pandaOk = pandaResponse && pandaResponse.success !== false;
+    const pandaList = pandaOk
+      ? (Array.isArray(pandaResponse.data) ? pandaResponse.data : [])
+          .map(item => Object.assign({}, item, {
+            platform: 'panda',
+            cardKey: 'panda:' + item.login
+          }))
+      : [];
+
+    streamers = soopList.concat(twitchList, pandaList).sort((a, b) => {
       const aLive = a.status && a.status.isLive ? 1 : 0;
       const bLive = b.status && b.status.isLive ? 1 : 0;
 
@@ -1241,6 +1295,13 @@ async function loadStreamers(forceRefresh = false) {
         (twitchResponse && twitchResponse.error ? twitchResponse.error : '未知錯誤') + '）';
     } else if (twitchResponse.error) {
       lastCheckedText += '（Twitch 部分資料取得失敗：' + twitchResponse.error + '）';
+    }
+
+    if (!pandaOk) {
+      lastCheckedText += '（PandaLive 資料取得失敗：' +
+        (pandaResponse && pandaResponse.error ? pandaResponse.error : '未知錯誤') + '）';
+    } else if (pandaResponse.error) {
+      lastCheckedText += '（PandaLive 部分資料取得失敗：' + pandaResponse.error + '）';
     }
 
     document.getElementById('lastChecked').textContent = lastCheckedText;
@@ -1479,7 +1540,7 @@ function avatarInitial(item) {
   const status = (item && item.status) || {};
   const nickname = item && item.platform === 'twitch'
     ? (item.title || status.displayName || item.login)
-    : (item && (item.title || status.nickname || item.content));
+    : (item && (item.title || status.nickname || item.login || item.content));
   const first = Array.from(String(nickname || '').trim())[0];
   return first ? first.toUpperCase() : 'S';
 }
@@ -1521,7 +1582,7 @@ function refreshFeaturedSurfaces() {
       const status = item.status || {};
       const nickname = item.platform === 'twitch'
         ? (item.title || status.displayName || item.login)
-        : (item.title || status.nickname || item.content);
+        : (item.title || status.nickname || item.login || item.content);
       updateCarouselImages(item, status, nickname);
     }
   }
@@ -1531,7 +1592,13 @@ function streamerNickname(item) {
   const status = item.status || {};
   return item.platform === 'twitch'
     ? (item.title || status.displayName || item.login)
-    : (item.title || status.nickname || item.content);
+    : (item.title || status.nickname || item.login || item.content);
+}
+
+function platformBadgeHtml(item) {
+  if (item.platform === 'twitch') return '<span class="badge-twitch">Twitch</span>';
+  if (item.platform === 'panda') return '<span class="badge-panda">PandaLive</span>';
+  return '<span class="badge-soop">SOOP</span>';
 }
 
 function updateLiveStats() {
@@ -1572,6 +1639,7 @@ function matchesListFilter(item) {
   if (listFilter === 'live' && !status.isLive) return false;
   if (listFilter === 'soop' && item.platform !== 'soop') return false;
   if (listFilter === 'twitch' && item.platform !== 'twitch') return false;
+  if (listFilter === 'panda' && item.platform !== 'panda') return false;
   if (listQuery) {
     const haystack = [
       streamerNickname(item),
@@ -1673,13 +1741,11 @@ function renderCards(animate = true) {
     const isTwitch = item.platform === 'twitch';
     const nickname = streamerNickname(item);
     const viewer = Number(status.viewerCount || 0);
-    const idLabel = isTwitch ? item.login : item.content;
+    const idLabel = item.login || item.content;
     const selected = currentSelectedId === item.cardKey;
     const cover = getFeaturedImages(item)[0];
 
-    const platformBadge = isTwitch
-      ? '<span class="badge-twitch">Twitch</span>'
-      : '<span class="badge-soop">SOOP</span>';
+    const platformBadge = platformBadgeHtml(item);
 
     const statusPill = isLive
       ? '<span class="live-pill"><span class="live-dot animate-breathe"></span>LIVE</span>'
@@ -1804,7 +1870,7 @@ async function loadGallery(forceRefresh = false) {
   if (btn) btn.disabled = true;
 
   try {
-    // 主播列表跟圖片牆本來就是同一份資料（SOOP + Twitch 合併），
+    // 主播列表跟圖片牆本來就是同一份資料（SOOP + Twitch + PandaLive 合併），
     // 直接共用 loadStreamers()，不用另外打一次 API。
     await loadStreamers(forceRefresh || !listLoaded);
     listLoaded = true;
@@ -1840,13 +1906,10 @@ function renderGallery() {
 
   container.innerHTML = sections.map((section, sectionIndex) => {
     const item = section.item;
-    const isTwitch = item.platform === 'twitch';
     const status = item.status || {};
     const nickname = streamerNickname(item);
 
-    const platformBadge = isTwitch
-      ? '<span class="badge-twitch">Twitch</span>'
-      : '<span class="badge-soop">SOOP</span>';
+    const platformBadge = platformBadgeHtml(item);
 
     const thumbs = section.images.map((image, imageIndex) => `
       <button type="button" class="gallery-thumb" data-index="${imageIndex}"
@@ -2170,6 +2233,7 @@ function selectStreamer(id) {
   if (!item) return;
 
   const isTwitch = item.platform === 'twitch';
+  const isPanda = item.platform === 'panda';
 
   if (currentSelectedId === id) {
     closeDetail();
@@ -2186,13 +2250,15 @@ function selectStreamer(id) {
   if (card) card.classList.add('selected');
 
   const status = item.status || {};
-  const idValue = isTwitch ? item.login : item.content;
+  const idValue = item.login || item.content;
   const nickname = isTwitch
     ? (item.title || status.displayName || item.login)
-    : (item.title || status.nickname || item.content);
+    : (item.title || status.nickname || item.login || item.content);
   const liveUrl = status.liveUrl || (isTwitch
     ? ('https://www.twitch.tv/' + encodeURIComponent(item.login))
-    : ('https://play.sooplive.co.kr/' + encodeURIComponent(item.content)));
+    : isPanda
+      ? ('https://www.pandalive.co.kr/live/play/' + encodeURIComponent(item.login))
+      : ('https://play.sooplive.co.kr/' + encodeURIComponent(item.content)));
   const igUrl = normalizeInstagram(item.instagram);
 
   document.getElementById('detailTitle').textContent = nickname;
@@ -2243,6 +2309,16 @@ function selectStreamer(id) {
     ig.classList.remove('hidden');
   } else {
     ig.classList.add('hidden');
+  }
+
+  const channel = document.getElementById('detailChannelLink');
+
+  if (isPanda) {
+    channel.href = status.channelUrl ||
+      ('https://www.pandalive.co.kr/channel/' + encodeURIComponent(item.login));
+    channel.classList.remove('hidden');
+  } else {
+    channel.classList.add('hidden');
   }
 
   updateCarouselImages(item, status, nickname);
@@ -2596,6 +2672,9 @@ async function loadAdminData() {
 
     window.__adminTwitchStreamers = response.twitchStreamers || [];
     renderAdminTwitchStreamers(window.__adminTwitchStreamers);
+
+    window.__adminPandaStreamers = response.pandaStreamers || [];
+    renderAdminPandaStreamers(window.__adminPandaStreamers);
   } catch (error) {
     if (/密碼|登入/.test(error.message || '')) {
       adminLogout();
@@ -2902,6 +2981,220 @@ async function dropTwitchStreamer(event) {
 
   try {
     const response = await callServer('updateTwitchStreamerOrder', orders, adminPassword);
+
+    if (response && response.success === false) {
+      throw new Error(response.error || '排序更新失敗');
+    }
+
+    await loadAdminData();
+    listLoaded = false;
+  } catch (error) {
+    showToast(error.message || '排序更新失敗', 'error');
+  }
+}
+
+
+/*************************************************
+ * 管理後台：PandaLive 追蹤名單（比照 Twitch）
+ *************************************************/
+
+function renderAdminPandaStreamers(items) {
+  const box = document.getElementById('adminPandaStreamers');
+
+  if (!items.length) {
+    box.innerHTML = '<div class="text-sm t-muted py-4">目前沒有追蹤的 PandaLive 主播。</div>';
+    return;
+  }
+
+  box.innerHTML = items.map((item) => `
+    <div class="admin-row flex flex-col lg:flex-row lg:items-center gap-3"
+         draggable="true"
+         data-panda-id="${escapeAttr(item.id)}"
+         ondragstart="pandaDragStart(event)"
+         ondragover="pandaDragOver(event)"
+         ondrop="dropPandaStreamer(event)"
+         ondragend="pandaDragEnd(event)">
+
+      <div class="cursor-grab t-faint shrink-0">
+        <span class="material-symbols-outlined">drag_indicator</span>
+      </div>
+
+      <div class="flex-1 min-w-0">
+        <div class="font-bold t-ink">${escapeHtml(item.title || item.login)}</div>
+        <div class="text-xs t-muted">pandalive.co.kr/channel/${escapeHtml(item.login)}</div>
+      </div>
+
+      <button class="btn-ghost btn-sm"
+              onclick="editPandaStreamer('${escapeAttr(item.id)}')">
+        修改
+      </button>
+
+      <button class="btn-ghost btn-sm t-danger"
+              onclick="deletePandaStreamer('${escapeAttr(item.id)}')">
+        刪除
+      </button>
+    </div>
+  `).join('');
+}
+
+async function addPandaStreamer() {
+  const btn = document.getElementById('addPandaBtn');
+  const title = document.getElementById('newPandaTitle').value.trim();
+  const login = document.getElementById('newPandaLogin').value.trim();
+  const instagram = document.getElementById('newPandaInstagram').value.trim();
+  const images = document.getElementById('newPandaImages').value.trim();
+
+  if (!title || !login) {
+    showToast('請填寫暱稱與 PandaLive 帳號', 'error');
+    return;
+  }
+
+  btn.disabled = true;
+
+  try {
+    const response = await callServer(
+      'addPandaStreamer',
+      title,
+      login,
+      instagram,
+      images,
+      adminPassword
+    );
+
+    if (response && response.success === false) {
+      throw new Error(response.error || '新增失敗');
+    }
+
+    document.getElementById('newPandaTitle').value = '';
+    document.getElementById('newPandaLogin').value = '';
+    document.getElementById('newPandaInstagram').value = '';
+    document.getElementById('newPandaImages').value = '';
+
+    showToast(response.message || 'PandaLive 主播新增成功', 'success');
+
+    await loadAdminData();
+    listLoaded = false;
+  } catch (error) {
+    showToast(error.message || '新增失敗', 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function editPandaStreamer(id) {
+  const item = (window.__adminPandaStreamers || []).find(x => String(x.id) === String(id));
+
+  const title = prompt('暱稱：', item ? item.title : '');
+  if (title === null) return;
+
+  const login = prompt('PandaLive 帳號：', item ? item.login : '');
+  if (login === null) return;
+
+  const instagram = prompt('Instagram（可留白）：', item ? (item.instagram || '') : '');
+  if (instagram === null) return;
+
+  const images = prompt(
+    '圖片牆網址（可留白，多張用逗號分隔）：',
+    item && Array.isArray(item.images) ? item.images.join(', ') : ''
+  );
+  if (images === null) return;
+
+  try {
+    const response = await callServer(
+      'updatePandaStreamer',
+      id,
+      title,
+      login,
+      instagram,
+      images,
+      adminPassword
+    );
+
+    if (response && response.success === false) {
+      throw new Error(response.error || '更新失敗');
+    }
+
+    showToast(response.message || 'PandaLive 主播資料已更新', 'success');
+
+    await loadAdminData();
+    listLoaded = false;
+  } catch (error) {
+    showToast(error.message || '更新失敗', 'error');
+  }
+}
+
+async function deletePandaStreamer(id) {
+  if (!confirm('確定要刪除這位 PandaLive 追蹤主播嗎？')) return;
+
+  try {
+    const response = await callServer('deletePandaStreamer', id, adminPassword);
+
+    if (response && response.success === false) {
+      throw new Error(response.error || '刪除失敗');
+    }
+
+    showToast(response.message || 'PandaLive 主播已刪除', 'success');
+
+    await loadAdminData();
+    listLoaded = false;
+  } catch (error) {
+    showToast(error.message || '刪除失敗', 'error');
+  }
+}
+
+let draggedPandaId = null;
+
+function pandaDragStart(event) {
+  const el = event.currentTarget;
+  draggedPandaId = el.dataset.pandaId;
+  el.classList.add('opacity-50');
+
+  if (event.dataTransfer) {
+    event.dataTransfer.setData('text/plain', draggedPandaId);
+  }
+}
+
+function pandaDragOver(event) {
+  event.preventDefault();
+}
+
+function pandaDragEnd(event) {
+  event.currentTarget.classList.remove('opacity-50');
+}
+
+async function dropPandaStreamer(event) {
+  event.preventDefault();
+
+  const targetId = event.currentTarget.dataset.pandaId;
+
+  if (!draggedPandaId || !targetId || draggedPandaId === targetId) {
+    draggedPandaId = null;
+    return;
+  }
+
+  const box = document.getElementById('adminPandaStreamers');
+  const nodes = Array.from(box.querySelectorAll('[data-panda-id]'));
+
+  const from = nodes.findIndex(n => n.dataset.pandaId === draggedPandaId);
+  const to = nodes.findIndex(n => n.dataset.pandaId === targetId);
+
+  if (from === -1 || to === -1) {
+    draggedPandaId = null;
+    return;
+  }
+
+  const moved = nodes.splice(from, 1)[0];
+  nodes.splice(to, 0, moved);
+
+  const orders = nodes.map((node, index) => ({
+    id: node.dataset.pandaId,
+    order: index + 1
+  }));
+
+  draggedPandaId = null;
+
+  try {
+    const response = await callServer('updatePandaStreamerOrder', orders, adminPassword);
 
     if (response && response.success === false) {
       throw new Error(response.error || '排序更新失敗');
