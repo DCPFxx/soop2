@@ -960,9 +960,6 @@ body.custom-cursor-active, body.custom-cursor-active * { cursor: none; }
       <span class="material-symbols-outlined text-[14px]">touch_app</span>PLEASE CLICK
     </span>
   </div>
-  <button id="tab-admin" class="tab-btn flex-1 px-4 rounded-xl text-sm font-semibold flex items-center justify-center gap-2" onclick="showPage('admin')">
-    <span class="material-symbols-outlined text-[20px]">settings</span>管理
-  </button>
 </nav>
 
 <div>
@@ -1427,7 +1424,8 @@ body.custom-cursor-active, body.custom-cursor-active * { cursor: none; }
  * Vercel 負責前端，Google Apps Script 負責 API。
  * 這裡不使用 google.script.run。
  */
-const INITIAL_PAGE = 'list';
+const ADMIN_PATH = '/jlj22cn1r8ofak';
+const INITIAL_PAGE = location.pathname.replace(/\/$/, '') === ADMIN_PATH ? 'admin' : 'list';
 
 // ★ 把這裡換成你的 GAS Web App /exec 網址。
 const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwwNEYVx2elT6FLZla7wDr9n6upGcZlhUgBmSt3fuNWj3vlMZqkjA32rkwnaAr0O_0gYA/exec';
@@ -2372,7 +2370,7 @@ function renderGallery() {
     container.innerHTML = `
       <div class="empty-state">
         <div class="empty-title">目前還沒有可以顯示的圖片</div>
-        <div class="empty-body">主播在 IG 發新貼文後會自動出現在這裡；也可以到「管理」分頁手動新增圖片網址作為備援。</div>
+        <div class="empty-body">主播在 IG 發新貼文後會自動出現在這裡；也可以由管理員手動新增圖片網址作為備援。</div>
       </div>`;
     return;
   }
@@ -3285,6 +3283,8 @@ function adminLogout() {
   document.getElementById('adminPanel').classList.add('hidden');
   document.getElementById('loginBox').classList.remove('hidden');
   showToast('已登出', 'success');
+  if (location.pathname.replace(/\/$/, '') === ADMIN_PATH) history.replaceState(null, '', '/');
+  showPage('list');
 }
 
 async function loadAdminData() {

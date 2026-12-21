@@ -1,3 +1,9 @@
 {
-  "cleanUrls": true
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/jlj22cn1r8ofak",
+      "destination": "/index.html"
+    }
+  ]
 }
