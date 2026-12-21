@@ -389,7 +389,7 @@ Flat：層次靠面階層（bg → surface → surface-2 → surface-3）與 1px
 
 ## Components
 
-- **streamer-card：** 無外框無陰影。16:9 縮圖（圓角 8px）左上 LIVE 紅徽章、左下半透明黑底觀看人數，右上不標平台（平台只出現在下方 meta）；縮圖下左側 40px 圓形頭貼（直播中 2px 藍色 live ring），右側兩行：直播標題 15px/600 兩行截斷（無標題或離線時顯示暱稱）、頻道名 · 平台 · 觀看人數 13px 次要色（離線改「未開台 · 平台 · ID」）。離線縮圖去飽和加暗，hover 部分恢復。互動細節沿用舊版（使用者要求加回）：滑鼠移到卡片上整卡跟著游標輕微 3D tilt 浮動（±5°、scale 1.03、上浮 4px、封面浮起陰影，移開帶回彈 easing 彈回），封面圖 hover 放大 1.06 並微亮；只在可 hover 的精細指標裝置啟用，觸控不觸發 tilt，`prefers-reduced-motion` 停用，只動 transform/opacity、不用 `transition: all`。整張卡可點、鍵盤可操作。頭貼備援鏈不變：IG 最新貼文圖 → 手動圖 → 平台大頭貼 → 直播縮圖 → 暱稱首字佔位。
+- **streamer-card：** 無外框無陰影。16:9 縮圖（圓角 8px）左上 LIVE 紅徽章、左下半透明黑底觀看人數，右上不標平台（平台只出現在下方 meta）；縮圖下左側 40px 圓形頭貼（直播中 2px 藍色 live ring），右側兩行：直播標題 15px/600 兩行截斷（無標題或離線時顯示暱稱）、頻道名 · 平台 · 觀看人數 13px 次要色（離線改「未開台 · 平台 · ID」）。離線縮圖去飽和加暗，hover 部分恢復。互動細節沿用舊版（使用者要求加回）：滑鼠移到卡片上整卡跟著游標輕微 3D tilt 浮動（±5°、scale 1.03、上浮 4px、封面浮起陰影，移開帶回彈 easing 彈回），封面圖 hover 放大 1.06 並微亮；只在可 hover 的精細指標裝置啟用，觸控不觸發 tilt，`prefers-reduced-motion` 停用，只動 transform/opacity、不用 `transition: all`。tilt 以事件委派綁在卡片容器（篩選/刷新 re-render 後仍有效）；進場動畫結束移除動畫 class、tilting 時解除 animation，避免 forwards 的 transform 蓋掉 tilt。整張卡可點、鍵盤可操作。頭貼備援鏈不變：IG 最新貼文圖 → 手動圖 → 平台大頭貼 → 直播縮圖 → 暱稱首字佔位。
 - **filter-chip：** 未啟用 surface-2 底 + muted 字，啟用 accent 藍底 + 白字，6px 圓角、34px 高。
 - **button-primary / button-live：** 一般介面皆 accent 藍底白字、8px 圓角。**button-ghost：** surface-2 深灰面。詳情視窗主按鈕永遠顯示且明顯放大（全寬、60px 高、18px/800、3px 深藍邊框 + 像素硬陰影）：直播中「進入直播」紅底白字（LIVE 語意、一眼可點）連直播間，未開台「前往頻道」粉紫底次一階連各平台頻道頁；雙平台主播上下並列 SOOP／Twitch 兩顆大按鈕，標籤加平台名，各自依該平台開台狀態切換樣式，任一平台開台卡片即亮 LIVE、觀看人數取較大者。
 - **search-pill：** 頂欄置中，surface-2 底、line 邊框、全圓，focus 時 accent 邊框加 2px 藍色光暈。

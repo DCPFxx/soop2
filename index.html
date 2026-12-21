@@ -307,7 +307,9 @@ input.input-field:focus, textarea.input-field:focus {
   transform-style: preserve-3d;
 }
 /* Bobble tilt 跟隨滑鼠時上浮 + 封面陰影（JS 加 .tilting） */
-.streamer-card.tilting { z-index: 3; will-change: transform; }
+/* 進場動畫 fill-mode forwards 會以動畫的 transform 蓋掉 inline tilt，
+   tilting 時必須解除動畫，否則正式站（Tailwind CDN 載入後）tilt 不生效 */
+.streamer-card.tilting { z-index: 3; will-change: transform; animation: none; opacity: 1; }
 .streamer-card .cover {
   position: relative; aspect-ratio: 16 / 9; overflow: hidden;
   border-radius: var(--radius-thumb); background: var(--surface-2);
@@ -2081,15 +2083,21 @@ function renderCards(animate = true) {
  * 不用 transition: all。只作用在 #cardList 裡的卡片。
  */
 function setupCardBobbleHover() {
-  if (!window.matchMedia ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      !window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    return;
-  }
+  const cardList = document.getElementById('cardList');
+  if (!cardList || cardList.dataset.tiltBound) return;
+  cardList.dataset.tiltBound = '1';
+
   const MAX_TILT_DEG = 5;
   const HOVER_SCALE = 1.03;
   const MOVE_TRANSITION = 'transform .08s linear';
   const LEAVE_TRANSITION = 'transform .6s cubic-bezier(.34,1.56,.64,1)';
+
+  // 每次事件即時判斷，避免初次綁定時條件不符就永久停用
+  function tiltEnabled() {
+    return !!window.matchMedia &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+      window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  }
 
   function applyTilt(card, clientX, clientY) {
     const rect = card.getBoundingClientRect();
@@ -2106,20 +2114,35 @@ function setupCardBobbleHover() {
   }
 
   function resetTilt(card) {
+    if (!card) return;
     card.classList.remove('tilting');
     card.style.transition = LEAVE_TRANSITION;
     card.style.transform = '';
   }
 
-  document.querySelectorAll('#cardList .streamer-card').forEach(card => {
-    card.addEventListener('pointermove', (event) => {
-      if (event.pointerType === 'touch') return;
-      applyTilt(card, event.clientX, event.clientY);
-    });
+  // 事件委派綁在容器上：篩選/搜尋/刷新 re-render 換掉卡片後依然有效
+  cardList.addEventListener('pointermove', (event) => {
+    if (event.pointerType === 'touch' || !tiltEnabled()) return;
+    const card = event.target.closest('.streamer-card');
+    if (card) applyTilt(card, event.clientX, event.clientY);
+  });
 
-    card.addEventListener('pointerleave', () => resetTilt(card));
-    card.addEventListener('pointerup', () => resetTilt(card));
-    card.addEventListener('pointercancel', () => resetTilt(card));
+  cardList.addEventListener('pointerout', (event) => {
+    const card = event.target.closest('.streamer-card');
+    if (card && !card.contains(event.relatedTarget)) resetTilt(card);
+  });
+
+  cardList.addEventListener('pointerup', (event) => {
+    resetTilt(event.target.closest('.streamer-card'));
+  });
+  cardList.addEventListener('pointercancel', (event) => {
+    resetTilt(event.target.closest('.streamer-card'));
+  });
+
+  // 進場動畫結束後移除動畫 class，避免 forwards 的 transform 長期覆蓋 tilt
+  cardList.addEventListener('animationend', (event) => {
+    const card = event.target.closest('.streamer-card');
+    if (card) card.classList.remove('opacity-0', 'animate-fade-in-up');
   });
 }
 
