@@ -721,8 +721,8 @@ body.custom-cursor-active, body.custom-cursor-active * { cursor: none; }
         <div id="detailStatus" class="mb-5"></div>
 
         <a class="hidden btn-live w-full mb-3" href="#" id="detailEnterStream" target="_blank" rel="noopener noreferrer">
-          <span class="w-2.5 h-2.5 rounded-full bg-white animate-breathe"></span>
-          進入直播
+          <span id="detailEnterDot" class="w-2.5 h-2.5 rounded-full bg-white animate-breathe"></span>
+          <span id="detailEnterLabel">進入直播</span>
         </a>
 
         <a class="hidden btn-ghost btn-sm mb-5" href="#" id="detailIgLink" target="_blank" rel="noopener noreferrer">
@@ -2292,14 +2292,30 @@ function selectStreamer(id) {
   }
 
   const enter = document.getElementById('detailEnterStream');
+  const enterDot = document.getElementById('detailEnterDot');
+  const enterLabel = document.getElementById('detailEnterLabel');
+  const channelUrl = (isPanda && status.channelUrl) || (isTwitch
+    ? ('https://www.twitch.tv/' + encodeURIComponent(item.login))
+    : isPanda
+      ? ('https://www.pandalive.co.kr/channel/' + encodeURIComponent(item.login))
+      : ('https://www.sooplive.co.kr/station/' + encodeURIComponent(item.content)));
+
+  // 按鈕永遠顯示：直播中進直播間，未開台前往頻道頁。
+  enter.classList.remove('hidden');
+  enter.classList.add('flex');
 
   if (status.isLive) {
     enter.href = liveUrl;
-    enter.classList.remove('hidden');
-    enter.classList.add('flex');
+    enterLabel.textContent = '進入直播';
+    enterDot.classList.remove('hidden');
+    enter.classList.add('btn-live');
+    enter.classList.remove('btn-ghost');
   } else {
-    enter.classList.add('hidden');
-    enter.classList.remove('flex');
+    enter.href = channelUrl;
+    enterLabel.textContent = '前往頻道';
+    enterDot.classList.add('hidden');
+    enter.classList.remove('btn-live');
+    enter.classList.add('btn-ghost');
   }
 
   const ig = document.getElementById('detailIgLink');
@@ -2313,7 +2329,8 @@ function selectStreamer(id) {
 
   const channel = document.getElementById('detailChannelLink');
 
-  if (isPanda) {
+  // PandaLive 頻道連結只在直播中顯示；未開台時已被「前往頻道」取代。
+  if (isPanda && status.isLive) {
     channel.href = status.channelUrl ||
       ('https://www.pandalive.co.kr/channel/' + encodeURIComponent(item.login));
     channel.classList.remove('hidden');
