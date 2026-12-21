@@ -348,7 +348,14 @@ input.input-field:focus, textarea.input-field:focus { outline: none; border-colo
 
 /* 詳情側欄 / 手機抽屜 */
 .detail-sidebar {
-  width: 0; flex-shrink: 0; overflow: hidden; opacity: 0;
+  width: 0; flex-shrink: 0; opacity: 0;
+  /* overflow: clip 只裁切寬度動畫、不建立捲動容器，
+     inner 的 position: sticky 才能跟著頁面捲動（hidden 會破壞 sticky）。
+     align-self: stretch 讓側欄撐滿列表高度，sticky 才有移動空間，
+     點下方主播時詳情欄會停在可視範圍內，不必滑回上面。 */
+  overflow: hidden;
+  overflow: clip;
+  align-self: stretch;
   transition: width .3s ease, opacity .25s ease;
 }
 .detail-sidebar.open { width: min(420px, 100%); opacity: 1; }
@@ -1410,13 +1417,15 @@ function getFeaturedImages(item, index) {
     });
   }
 
-  if (!images.length) {
-    if (status.avatarUrl) {
-      push({ url: status.avatarUrl, source: 'avatar', postUrl: '', publishedAt: '', caption: '' });
-    }
-    if (status.isLive && status.thumbnailUrl) {
-      push({ url: status.thumbnailUrl, source: 'thumbnail', postUrl: '', publishedAt: '', caption: '' });
-    }
+  // 直播縮圖與平台頭貼永遠追加在 IG / 手動圖之後當最後備援：
+  // IG 或手動圖全部載入失敗時，封面 onerror 鏈才能退到真圖，
+  // 不會直接掉到人形 placeholder（moonwol0614 手動圖全失效即此情況）。
+  // 圖片牆另有 source 過濾（只顯示 ig / manual），不受影響。
+  if (status.isLive && status.thumbnailUrl) {
+    push({ url: status.thumbnailUrl, source: 'thumbnail', postUrl: '', publishedAt: '', caption: '' });
+  }
+  if (status.avatarUrl) {
+    push({ url: status.avatarUrl, source: 'avatar', postUrl: '', publishedAt: '', caption: '' });
   }
 
   if (!images.length) {
@@ -1581,6 +1590,11 @@ function matchesListFilter(item) {
  * 最後退回 placeholder，永遠不出現破圖 icon。
  */
 function handleCoverError(img) {
+  // 已是本地 placeholder 就停，避免 onerror 無限迴圈。
+  if (String(img.src || '').indexOf('data:image/svg+xml') === 0) {
+    img.onerror = null;
+    return;
+  }
   const cardKey = img.dataset.cardKey;
   const item = streamers.find(x => x.cardKey === cardKey);
   const images = item ? getFeaturedImages(item) : [];
