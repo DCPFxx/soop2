@@ -1303,7 +1303,8 @@ body.custom-cursor-active, body.custom-cursor-active * { cursor: none; }
     }
   }
 
-  document.addEventListener('mousemove', (event) => {
+  function moveCursor(event) {
+    if (event.pointerType === 'touch') return;
     if (!started) {
       started = true;
       document.body.classList.add('custom-cursor-active');
@@ -1313,7 +1314,15 @@ body.custom-cursor-active, body.custom-cursor-active * { cursor: none; }
     }
     cursorImg.style.left = event.clientX + 'px';
     cursorImg.style.top = event.clientY + 'px';
-  });
+  }
+
+  document.addEventListener('mousemove', moveCursor);
+  // 拖曳中（燈箱 pointer capture + preventDefault）相容 mouse 事件
+  // 可能被抑制（Firefox 尤其），pointermove 才會持續觸發；
+  // 後台 HTML5 拖曳排序則靠 dragover。三者共用同一 handler，
+  // 貓在任何拖曳場景都跟著指標跑。
+  document.addEventListener('pointermove', moveCursor);
+  document.addEventListener('dragover', moveCursor);
 
   document.addEventListener('mouseleave', () => {
     cursorImg.style.display = 'none';

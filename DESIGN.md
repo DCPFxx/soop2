@@ -407,7 +407,7 @@ Flat：層次靠面階層（bg → surface → surface-2 → surface-3）與 1px
 - Do：資訊優先——標題、頻道、平台、觀看人數在縮圖外一眼可讀；直播狀態同時用 LIVE 紅徽章、藍色頭貼 ring 與觀看人數三重訊號，不只靠顏色。
 - Do：精選圖片優先自動抓 IG 最新貼文（經後端監控資料），手動圖片只作備援；封面備援鏈尾端永遠接直播縮圖與平台大頭貼，最後才 placeholder，永不破圖。
 - Do：互動元素至少 34px 高（主要按鈕 40px）、focus-visible 藍色焦點環、hover/active/disabled 狀態齊全；尊重 `prefers-reduced-motion`。
-- Do：保留舊版互動手感——卡片 tilt 跟隨滑鼠浮動、封面 hover 放大、圖片牆 hover 明顯縮放（整格上浮放大 + 圖片 scale 1.09 + zoom 圖示彈出）、按鈕/chip 按下微縮（scale .98/.97）、IG 通知卡 hover 微上浮、貓游標（滑貓貓，只在精細指標且非 reduced-motion 時啟用）。動畫只動 transform/opacity，不用 `transition: all`；觸控裝置不觸發 tilt。
+- Do：保留舊版互動手感——卡片 tilt 跟隨滑鼠浮動、封面 hover 放大、圖片牆 hover 明顯縮放（整格上浮放大 + 圖片 scale 1.09 + zoom 圖示彈出）、按鈕/chip 按下微縮（scale .98/.97）、IG 通知卡 hover 微上浮、貓游標（滑貓貓，只在精細指標且非 reduced-motion 時啟用；位置同時聽 mousemove/pointermove/dragover，拖曳燈箱或後台排序時也跟著指標跑）。動畫只動 transform/opacity，不用 `transition: all`；觸控裝置不觸發 tilt。
 - Don't：不要彩色氛圍背景（熔岩燈、多色光團、動態漸層）、不要大標題海報感、不要靜態卡片陰影與大圓角（hover 浮起陰影是互動回饋，例外）——那是形象網站，不是直播平台。背景只允許頂部 SOOP 藍微光暈、深藍灰漸層與細微網格這組低調層次。
 - Don't：accent 藍不要與 live 紅混用；Twitch/PandaLive 平台色不要擴散到背景或一般按鈕；SOOP 藍是唯一主強調色。
 - Don't：不要用 emoji 當 UI 圖示（用 Material Symbols）；不要直接爬 Instagram 抓圖，一律走後端已推送的貼文資料。
