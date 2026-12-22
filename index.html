@@ -5527,23 +5527,13 @@ function showToast(message, type = 'success') {
 .main-nav .tab-btn::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.75) 50%,transparent 70%);transform:translateX(-120%);pointer-events:none}
 .main-nav .tab-btn:hover::after{transform:translateX(120%);transition:transform .7s ease}
 .main-nav .tab-btn:active{transform:scale(.94)}
-/* 3. Card spotlight + shine following cursor (Cult Texture/Shift card spirit, tilt untouched) */
-.streamer-card .cover{position:relative}
-.streamer-card .cover::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.38),rgba(255,183,226,.14) 42%,transparent 68%)}
-.streamer-card:hover .cover::before{opacity:1}
-/* 4. Gallery caption slide + shine (Animate Image Zoom spirit, existing zoom kept) */
-.gallery-thumb{position:relative;overflow:hidden}
-.gallery-thumb::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);transform:translateX(-130%)}
-.gallery-thumb:hover::after{transform:translateX(130%);transition:transform .8s ease}
-.gallery-meta{transition:transform .35s cubic-bezier(.34,1.4,.64,1)}
-.gallery-thumb:hover .gallery-meta{transform:translateY(-3px)}
 /* 5. Announcement shimmer (Cult Text Animate / Animate Shimmering Text) */
 .announce-text{background:linear-gradient(90deg,var(--y2k-ink) 40%,#e7549e 50%,var(--y2k-ink) 60%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:cult-shimmer 5s linear infinite}
 .announce-text a{-webkit-text-fill-color:#2456c8}
 @keyframes cult-shimmer{to{background-position:-220% 0}}
 /* 6. Click star burst particles */
 .cult-star{position:fixed;z-index:9998;pointer-events:none;font-size:14px;line-height:1;will-change:transform,opacity}
-@media (prefers-reduced-motion:reduce){.announce-text{animation:none}.main-nav .tab-btn::after,.gallery-thumb::after{display:none}}
+@media (prefers-reduced-motion:reduce){.announce-text{animation:none}.main-nav .tab-btn::after{display:none}}
 </style>
 <div id="cult-progress"></div>
 <script>
@@ -5558,12 +5548,6 @@ function showToast(message, type = 'success') {
   b.addEventListener('pointermove',function(e){var r=b.getBoundingClientRect();b.style.transform='translate('+((e.clientX-r.left-r.width/2)*.18)+'px,'+((e.clientY-r.top-r.height/2)*.28)+'px)'});
   b.addEventListener('pointerleave',function(){b.style.transform=''});
  });
- /* card spotlight vars (throttled by rAF, transform/paint only) */
- var raf=0;
- document.addEventListener('pointermove',function(e){
-  var card=e.target.closest&&e.target.closest('.streamer-card'); if(!card||raf)return;
-  raf=requestAnimationFrame(function(){raf=0;var c=card.querySelector('.cover');if(!c)return;var r=c.getBoundingClientRect();c.style.setProperty('--mx',((e.clientX-r.left)/r.width*100)+'%');c.style.setProperty('--my',((e.clientY-r.top)/r.height*100)+'%')});
- },{passive:true});
  /* star burst on favorite / card click (Animate Particles) */
  document.addEventListener('click',function(e){
   if(!e.target.closest('.streamer-card,.gallery-thumb,.main-nav .tab-btn'))return;
