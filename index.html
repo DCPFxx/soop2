@@ -104,19 +104,24 @@ html { scroll-behavior: smooth; }
 body {
   margin: 0;
   min-height: 100vh;
-  /* 背景層次：頂部 SOOP 藍微光暈 + 深藍灰漸層 + 細微網格，克制不搶縮圖 */
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Pretendard Variable", Pretendard, "Noto Sans TC", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+/* 背景層次：頂部 SOOP 藍微光暈 + 深藍灰漸層 + 細微網格。
+   放在 fixed 的 ::before 合成層，捲動時不重繪整個 viewport
+   （background-attachment: fixed 在 Edge/Chromium 捲動會逐幀 repaint，是圖片牆卡頓主因之一）。 */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
     radial-gradient(900px 420px at 50% -120px, var(--bg-glow), transparent 70%),
     linear-gradient(180deg, var(--bg-top) 0, var(--bg) 520px),
     repeating-linear-gradient(0deg, var(--bg-grid) 0 1px, transparent 1px 56px),
     repeating-linear-gradient(90deg, var(--bg-grid) 0 1px, transparent 1px 56px),
     var(--bg);
-  background-attachment: fixed, fixed, scroll, scroll, scroll;
-  color: var(--ink);
-  font-family: "Pretendard Variable", Pretendard, "Noto Sans TC", system-ui, sans-serif;
-  font-size: 14px;
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
 }
 ::selection { background: var(--accent-strong); color: var(--accent-ink); }
 :focus-visible {
@@ -724,8 +729,11 @@ body.detail-open { overflow: hidden; }
 .gallery-section.in-view { opacity: 1; transform: translateY(0); }
 .gallery-section h3 { font-size: 15px; font-weight: 700; }
 .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+.gallery-sentinel { grid-column: 1 / -1; height: 1px; }
 @media (max-width: 639px) { .gallery-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; } }
 .gallery-thumb {
+  /* 離屏格子跳過渲染/解碼，捲動只畫看得到的；aspect-ratio 固定高度不跳版 */
+  content-visibility: auto; contain-intrinsic-size: auto 280px;
   position: relative; display: block; width: 100%; padding: 0; border: 0;
   margin: 0;
   aspect-ratio: 4 / 5; border-radius: var(--radius-thumb); overflow: hidden; cursor: zoom-in;
@@ -743,6 +751,9 @@ body.detail-open { overflow: hidden; }
   transition: transform .5s ease, filter .3s ease;
 }
 .gallery-thumb:hover img, .gallery-thumb:focus-visible img { transform: scale(1.09); filter: brightness(1.08); }
+/* 捲動中停用格子/卡片的 hover 命中：滑鼠不動、格子自己滑過去也會連續觸發
+   scale+filter+shadow transition，是捲動卡頓來源；停下 120ms 後恢復。 */
+body.is-scrolling .gallery-grid, body.is-scrolling #cardList { pointer-events: none; }
 .gallery-thumb .gallery-zoom-icon {
   position: absolute; right: 8px; bottom: 8px; width: 32px; height: 32px;
   border-radius: 999px; background: rgba(14, 15, 16, .82); color: var(--ink);
@@ -766,8 +777,7 @@ body.detail-open { overflow: hidden; }
   position: absolute; left: 50%; top: 50%; z-index: 1;
   width: 46px; height: 46px; border-radius: 999px;
   transform: translate(-50%, -50%);
-  background: rgba(14, 15, 16, .55); color: #fff;
-  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  background: rgba(14, 15, 16, .62); color: #fff;
   display: flex; align-items: center; justify-content: center;
   pointer-events: none; transition: background .2s ease, transform .2s ease;
 }
@@ -778,8 +788,7 @@ body.detail-open { overflow: hidden; }
   position: fixed; right: 20px; bottom: 24px; z-index: 60;
   width: 48px; height: 48px; border-radius: 999px;
   border: 1px solid rgba(255,255,255,.18);
-  background: rgba(32, 34, 36, .55); color: var(--ink);
-  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  background: rgba(32, 34, 36, .82); color: var(--ink);
   display: flex; align-items: center; justify-content: center; cursor: pointer;
   opacity: 0; pointer-events: none; transform: translateY(10px);
   transition: opacity .25s ease, transform .25s ease, background .2s ease;
@@ -870,8 +879,10 @@ body.detail-open { overflow: hidden; }
 .custom-cursor-img {
   position: fixed; top: 0; left: 0; width: 68px; height: 68px;
   pointer-events: none; z-index: 9999; display: none;
-  transform: translate(-10px, -8px);
-  filter: drop-shadow(0 5px 10px rgba(0,0,0,.5));
+  /* 位置走 transform 合成層（JS 以 translate3d 更新），不用 left/top 觸發 layout；
+     drop-shadow 每幀重繪已移除，貓圖本身有描邊仍清楚。 */
+  transform: translate3d(-100px, -100px, 0);
+  will-change: transform;
   image-rendering: pixelated;
 }
 body.custom-cursor-active, body.custom-cursor-active * { cursor: none; }
@@ -1365,10 +1376,18 @@ body.custom-cursor-active, body.custom-cursor-active * { cursor: none; }
   let frameIndex = 0;
   let started = false;
   let hoveringRequestTab = false;
+  let cursorX = -100, cursorY = -100, cursorRaf = 0;
 
   function tick() {
+    if (document.hidden) return;
     frameIndex = (frameIndex + 1) % CURSOR_FRAMES.length;
     cursorImg.src = CURSOR_FRAMES[frameIndex];
+  }
+
+  function paintCursor() {
+    cursorRaf = 0;
+    cursorImg.style.transform =
+      'translate3d(' + (cursorX - 10) + 'px,' + (cursorY - 8) + 'px,0)';
   }
 
   function showCursor() {
@@ -1386,17 +1405,23 @@ body.custom-cursor-active, body.custom-cursor-active * { cursor: none; }
       showCursor();
       setInterval(tick, FRAME_INTERVAL);
     }
-    cursorImg.style.left = event.clientX + 'px';
-    cursorImg.style.top = event.clientY + 'px';
+    cursorX = event.clientX;
+    cursorY = event.clientY;
+    // 每幀最多畫一次：pointermove 一秒可觸發上百次，
+    // 直接寫 style 會跟捲動搶主執行緒。
+    if (!cursorRaf) cursorRaf = requestAnimationFrame(paintCursor);
   }
 
-  document.addEventListener('mousemove', moveCursor);
+  // pointermove 已涵蓋滑鼠移動（舊版同時聽 mousemove 會重複觸發兩次）；
   // 拖曳中（燈箱 pointer capture + preventDefault）相容 mouse 事件
   // 可能被抑制（Firefox 尤其），pointermove 才會持續觸發；
-  // 後台 HTML5 拖曳排序則靠 dragover。三者共用同一 handler，
-  // 貓在任何拖曳場景都跟著指標跑。
-  document.addEventListener('pointermove', moveCursor);
-  document.addEventListener('dragover', moveCursor);
+  // 後台 HTML5 拖曳排序則靠 dragover。貓在任何拖曳場景都跟著指標跑。
+  if (window.PointerEvent) {
+    document.addEventListener('pointermove', moveCursor, { passive: true });
+  } else {
+    document.addEventListener('mousemove', moveCursor, { passive: true });
+  }
+  document.addEventListener('dragover', moveCursor, { passive: true });
 
   document.addEventListener('mouseleave', () => {
     cursorImg.style.display = 'none';
@@ -2517,7 +2542,7 @@ function renderGallery() {
            aria-label="放大 ${escapeAttr(nickname)} 的${isVideo ? '影片縮圖' : '精選圖片'}"
            onclick="openGalleryLightbox(${index})">
         <img src="${escapeAttr(image.url)}" alt="${escapeAttr(nickname)}"
-             loading="${index < 12 ? 'eager' : 'lazy'}"${index < 12 ? ' fetchpriority="high"' : ''} decoding="async"
+             loading="${index < 12 ? 'eager' : 'lazy'}" fetchpriority="${index < 12 ? 'high' : 'low'}" decoding="async"
              onerror="this.closest('.gallery-thumb').style.display='none';">
         ${isVideo ? '<span class="gallery-play-badge material-symbols-outlined" aria-hidden="true">play_arrow</span>' : ''}
         <span class="gallery-meta">
@@ -2527,12 +2552,41 @@ function renderGallery() {
         </span>
         <span class="gallery-zoom-icon material-symbols-outlined text-[20px]">zoom_in</span>
       </button>`;
-  }).join('');
+  });
 
-  container.innerHTML = `<div class="gallery-grid">${thumbs}</div>`;
+  // 分批渲染：130 格原圖（IG 縮圖常 1000px 以上）一次全進 DOM，
+  // 瀏覽器會搶著解碼整批，捲動就卡。先畫前 48 格，
+  // 捲近底部再一批批補上（排序/總數/燈箱索引不變）。
+  const BATCH = 48;
+  let rendered = Math.min(BATCH, thumbs.length);
+  container.innerHTML =
+    `<div class="gallery-grid">${thumbs.slice(0, rendered).join('')}` +
+    (rendered < thumbs.length
+      ? '<div class="gallery-sentinel" aria-hidden="true"></div>' : '') +
+    '</div>';
 
   setupGalleryObserver();
   ensureIgIndex();
+
+  const sentinel = container.querySelector('.gallery-sentinel');
+  if (sentinel && 'IntersectionObserver' in window) {
+    const batchObserver = new IntersectionObserver(obs => {
+      if (!obs.some(e => e.isIntersecting)) return;
+      const next = thumbs.slice(rendered, rendered + BATCH);
+      rendered += next.length;
+      sentinel.insertAdjacentHTML('beforebegin', next.join(''));
+      setupGalleryObserver();
+      if (rendered >= thumbs.length) {
+        batchObserver.disconnect();
+        sentinel.remove();
+      }
+    }, { rootMargin: '900px 0px' });
+    batchObserver.observe(sentinel);
+  } else if (sentinel) {
+    sentinel.insertAdjacentHTML('beforebegin', thumbs.slice(rendered).join(''));
+    sentinel.remove();
+    setupGalleryObserver();
+  }
 }
 
 
@@ -2555,14 +2609,17 @@ function setupGalleryObserver() {
       if (entry.isIntersecting) {
         const el = entry.target;
         // 同一排圖片錯開一點延遲，滑到哪就一張張漸入彈出，
-        // 而不是整排同時瞬間出現。
-        const delay = (Number(el.dataset.index) % 6) * 60;
+        // 而不是整排同時瞬間出現。rootMargin 讓動畫在進畫面前先跑完，
+        // 捲動當下不跟解碼/繪製搶幀；延遲用完要清掉，
+        // 否則之後 hover 的 transform 也會被延遲。
+        const delay = (Number(el.dataset.index) % 6) * 35;
         el.style.transitionDelay = delay + 'ms';
         el.classList.add('in-view');
+        setTimeout(() => { el.style.transitionDelay = ''; }, delay + 500);
         thumbObserver.unobserve(el);
       }
     });
-  }, { threshold: 0.15 });
+  }, { threshold: 0, rootMargin: '240px 0px' });
 
   thumbs.forEach(el => thumbObserver.observe(el));
 }
@@ -2576,8 +2633,17 @@ function setupGalleryObserver() {
     ticking = false;
     btn.classList.toggle('is-visible', window.scrollY > 400);
   }
+  let scrollIdleTimer = 0;
   window.addEventListener('scroll', () => {
     if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    // 捲動中標記 is-scrolling（CSS 停用 hover 命中），停下 120ms 恢復
+    if (!document.body.classList.contains('is-scrolling')) {
+      document.body.classList.add('is-scrolling');
+    }
+    clearTimeout(scrollIdleTimer);
+    scrollIdleTimer = setTimeout(() => {
+      document.body.classList.remove('is-scrolling');
+    }, 120);
   }, { passive: true });
   update();
   btn.addEventListener('click', () => {
