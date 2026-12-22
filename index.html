@@ -2259,7 +2259,7 @@ function notifyFavoritesWentLive(items) {
       ? names[0] + ' 開台了！'
       : names.length + ' 位收藏主播開台了！';
     const body = items.length === 1
-      ? (liveTitleDisplayZh(itemLiveTitle(first)) || itemLiveTitle(first) || '點一下回列表看直播')
+      ? (liveTitleDisplayZh(itemLiveTitle(first), itemLiveTitleOfficialZh(first)) || itemLiveTitle(first) || '點一下回列表看直播')
       : names.join('、');
     const notification = new Notification(title, { body: body, tag: 'soop2-fav-live' });
     notification.onclick = () => {
@@ -2399,8 +2399,12 @@ function liveTitleBrowserZh(title) {
   if (!title) return '';
   return browserZhCache[String(title).trim()] || '';
 }
-function liveTitleDisplayZh(title) {
-  return liveTitleZh(title) || liveTitleBrowserZh(title);
+function liveTitleDisplayZh(title, officialZh) {
+  /* 優先序：Muse 字典 > SOOP 官方譯文 > 瀏覽器本機翻譯 */
+  const official = String(officialZh || '').trim();
+  return liveTitleZh(title) ||
+    (official && official !== String(title || '').trim() ? official : '') ||
+    liveTitleBrowserZh(title);
 }
 function detectTitleSourceLanguage(title) {
   if (/[\uAC00-\uD7A3\u1100-\u11FF]/.test(title)) return 'ko';
@@ -3212,6 +3216,13 @@ function itemLiveTitle(item) {
   if (twitch && twitch.isLive && twitch.title) return twitch.title;
   return '';
 }
+/* SOOP 官方標題譯文（GAS items2 broad_title_translate，繁中）；
+ * 只有標題來自 SOOP 時才有，Twitch/PandaLive 無官方譯文。 */
+function itemLiveTitleOfficialZh(item) {
+  const status = (item && item.status) || {};
+  if (status.isLive && status.title && status.titleTranslate) return status.titleTranslate;
+  return '';
+}
 
 function platformBadgeHtml(item) {
   if (item.platform === 'twitch') return '<span class="badge-twitch">Twitch</span>';
@@ -3383,7 +3394,7 @@ function renderCards(animate = true) {
       : item.platform === 'panda' ? 'PandaLive'
       : (getTwitchLogin(item) ? 'SOOP · Twitch' : 'SOOP');
     const liveTitle = isLive ? itemLiveTitle(item) : '';
-    const liveTitleZhText = liveTitleDisplayZh(liveTitle);
+    const liveTitleZhText = liveTitleDisplayZh(liveTitle, itemLiveTitleOfficialZh(item));
     if (liveTitle && !liveTitleZhText) queueBrowserTranslateLiveTitle(liveTitle);
     const cardTitle = liveTitleZhText || liveTitle || nickname;
     const metaLine = isLive
@@ -4003,7 +4014,7 @@ function selectStreamer(id) {
   const anyLive = isItemLive(item);
 
   const detailStatus = document.getElementById('detailStatus');
-  if (anyLive && itemLiveTitle(item) && !liveTitleDisplayZh(itemLiveTitle(item))) {
+  if (anyLive && itemLiveTitle(item) && !liveTitleDisplayZh(itemLiveTitle(item), itemLiveTitleOfficialZh(item))) {
     queueBrowserTranslateLiveTitle(itemLiveTitle(item));
   }
 
@@ -4019,7 +4030,7 @@ function selectStreamer(id) {
         </div>
         ${itemLiveTitle(item) ? `
           <div class="detail-status-title" data-live-title-original="${escapeAttr(itemLiveTitle(item))}" title="${escapeAttr(itemLiveTitle(item))}">
-            ${escapeHtml(liveTitleDisplayZh(itemLiveTitle(item)) || itemLiveTitle(item))}
+            ${escapeHtml(liveTitleDisplayZh(itemLiveTitle(item), itemLiveTitleOfficialZh(item)) || itemLiveTitle(item))}
           </div>` : ''}
       </div>`;
   } else {
