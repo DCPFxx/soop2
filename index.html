@@ -1113,24 +1113,48 @@ html::after {
 .filter-chip.is-active:hover { background: var(--y2k-sky); }
 
 /* 主播卡：白色視窗卡＋像素硬陰影
-   tilt 割裂感修復：整張卡必須是單一合成平面一起傾斜。
-   原本 preserve-3d + 封面 hover 獨立 translateY(-2px)（transition 與卡片 tilt 不同步）
-   會讓封面與卡框分層錯動；硬陰影固定 5px 在傾斜時也像與卡身分離。
-   修法：flat 平面、封面不再獨立位移、陰影隨上浮平滑加深加大、
-   backface 隱藏避免邊緣鋸齒/露白。 */
+   tilt 割裂感修復（第三輪）：前兩輪修了分層錯動與 focus outline，
+   但使用者 Edge 實機在 tilt 動態中四角仍見黑色實線、靜止消失——
+   是 box-shadow 在 3D transform 動畫中被 GPU 逐幀重繪/光柵化的邊緣問題
+   （且 JS 內嵌 transition 只寫 transform，會蓋掉 CSS 的 box-shadow
+   transition，陰影在 tilt 進出時瞬間跳變 5px↔9/12px）。
+   徹底換做法：卡面與硬陰影改為實體偽元素層——::before 是卡面
+   （白底＋墨邊＋圓角）、::after 是同圓角的陰影色塊，兩者都是
+   合成層、隨卡片 transform 一起傾斜，動態中不重繪 box-shadow。
+   tilt 時陰影位移縮小並微模糊柔化直邊，靜止恢復銳利硬陰影。 */
 .streamer-card {
-  background: var(--surface);
-  border: 2px solid var(--y2k-ink);
+  background: transparent;
+  border: 2px solid transparent;
   border-radius: 16px;
   padding: 10px 10px 12px;
-  box-shadow: var(--y2k-hard);
+  box-shadow: none;
   transform-style: flat;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  transition: transform .25s ease, box-shadow .25s ease;
+  transition: transform .25s ease;
 }
-.streamer-card.tilting {
-  box-shadow: 9px 12px 0 rgba(55, 36, 94, .8);
+.streamer-card::before {
+  content: ""; position: absolute; inset: -2px; z-index: -1;
+  background: var(--surface);
+  border: 2px solid var(--y2k-ink);
+  border-radius: 16px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.streamer-card::after {
+  content: ""; position: absolute; inset: -2px; z-index: -2;
+  background: rgba(55, 36, 94, .85);
+  border-radius: 16px;
+  transform: translate(5px, 5px);
+  transition: transform .3s ease, filter .3s ease, background-color .3s ease;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  pointer-events: none;
+}
+.streamer-card.tilting::after {
+  transform: translate(7px, 9px);
+  background: rgba(55, 36, 94, .55);
+  filter: blur(1.5px);
 }
 .streamer-card .cover {
   border: 2px solid var(--y2k-ink); border-radius: 12px;
@@ -1147,19 +1171,15 @@ html::after {
 .streamer-card:hover .card-title { color: var(--accent-strong); }
 .streamer-card.is-offline .cover > img { filter: saturate(.55) brightness(.92); }
 .streamer-card.is-offline:hover .cover > img { filter: saturate(.9) brightness(1); }
-/* tilt 左上角 L 形黑線修復：卡片點擊後取得 focus，:focus-visible 的
-   outline（深紫 3px + offset 2px）在圓角卡外多畫一圈矩形線，
-   上/左兩邊最明顯、右/下被硬陰影蓋住，看起來像直角割裂。
-   改用跟隨 border-radius 的 box-shadow ring 取代 outline，
-   選取/鍵盤焦點提示保留，tilt 時與硬陰影同層一起傾斜。 */
+/* focus/選取提示：不用 outline（矩形直角線）、不用外圈 box-shadow
+   （動態重繪），改 ::before 卡面邊框變粉＋內嵌 ring，
+   完全在卡片形狀之內，tilt 時不可能在外圍露線。 */
 .streamer-card:focus, .streamer-card:focus-visible, .streamer-card.selected {
   outline: none;
 }
-.streamer-card:focus-visible, .streamer-card.selected {
-  box-shadow: 0 0 0 3px var(--accent), var(--y2k-hard);
-}
-.streamer-card.tilting:focus-visible, .streamer-card.tilting.selected {
-  box-shadow: 0 0 0 3px var(--accent), 9px 12px 0 rgba(55, 36, 94, .8);
+.streamer-card:focus-visible::before, .streamer-card.selected::before {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 .streamer-card.selected .cover { box-shadow: none; }
 .live-pill { border: 2px solid var(--y2k-ink); border-radius: 999px; }
