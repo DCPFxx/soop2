@@ -2315,18 +2315,42 @@ function ensureIgTranslations() {
     .catch(() => igTranslations);
   return igTranslationsPromise;
 }
-/* 直播標題繁中譯文字典（原文標題 -> 譯文），由 Muse 本人翻譯後更新
- * live-title-translations.json；不用機器翻譯 API。直播標題隨開台更換，
- * 字典沒有的新標題先顯示原文，待補翻後更新字典。 */
+/* 直播標題繁中譯文字典（原文標題 -> 譯文），由 Muse 本人翻譯後
+ * 推送到 GAS「直播標題翻譯」分頁；不用機器翻譯 API。前端合併
+ * 靜態 live-title-translations.json（備援）與 GAS 字典（優先），
+ * GAS 字典另存 localStorage 快取先渲染、背景更新，不拖慢首屏；
+ * GAS 未部署或抓取失敗時退靜態字典＋瀏覽器本機翻譯備援。
+ * 字典沒有的新標題先顯示原文，待補翻後自動換譯文。 */
+const LIVE_TITLE_GAS_CACHE_KEY = 'soop2-live-title-gas-zh-v1';
 let liveTitleTranslations = {};
+try {
+  const cachedGasZh = JSON.parse(localStorage.getItem(LIVE_TITLE_GAS_CACHE_KEY) || '{}');
+  if (cachedGasZh && typeof cachedGasZh === 'object') liveTitleTranslations = cachedGasZh;
+} catch (e) {}
 let liveTitleTranslationsPromise = null;
 function ensureLiveTitleTranslations() {
   if (liveTitleTranslationsPromise) return liveTitleTranslationsPromise;
-  liveTitleTranslationsPromise = fetch('live-title-translations.json', { cache: 'no-cache' })
+  const staticPromise = fetch('live-title-translations.json', { cache: 'no-cache' })
     .then(r => r.ok ? r.json() : {})
-    .then(data => {
-      liveTitleTranslations = (data && typeof data === 'object') ? data : {};
-      if (streamers.length) renderCards(false);
+    .catch(() => ({}));
+  const gasPromise = (typeof GAS_API_URL !== 'undefined' && GAS_API_URL &&
+      GAS_API_URL.indexOf('PASTE_YOUR_GAS_WEB_APP_URL_HERE') === -1)
+    ? fetch(GAS_API_URL + '?action=getLiveTitleTranslations')
+        .then(r => r.ok ? r.json() : {})
+        .then(data => (data && typeof data === 'object' && !data.error) ? data : {})
+        .catch(() => ({}))
+    : Promise.resolve({});
+  liveTitleTranslationsPromise = Promise.all([staticPromise, gasPromise])
+    .then(([staticDict, gasDict]) => {
+      const merged = Object.assign({}, liveTitleTranslations,
+        (staticDict && typeof staticDict === 'object') ? staticDict : {},
+        (gasDict && typeof gasDict === 'object') ? gasDict : {});
+      const changed = JSON.stringify(merged) !== JSON.stringify(liveTitleTranslations);
+      liveTitleTranslations = merged;
+      if (gasDict && Object.keys(gasDict).length) {
+        try { localStorage.setItem(LIVE_TITLE_GAS_CACHE_KEY, JSON.stringify(gasDict)); } catch (e) {}
+      }
+      if (changed && streamers.length) renderCards(false);
       return liveTitleTranslations;
     })
     .catch(() => liveTitleTranslations);
