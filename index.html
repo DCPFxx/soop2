@@ -1462,102 +1462,6 @@ input.input-field:focus, textarea.input-field:focus {
 .fav-tools .fav-tools-note { font-size: 12px; color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
 .fav-tools .btn-ghost[aria-pressed="true"] { background: linear-gradient(90deg, #FFE066, #FFC2DC); }
 @media (prefers-reduced-motion: reduce) { .fav-star.fav-pop { animation: none; } .fav-star:hover { transform: none; } }
-
-/* Multiview 多視窗（預覽）：Y2K 視窗格＋泡泡工具列，手機堆疊 */
-.mv-add-btn {
-  position: absolute; right: 8px; bottom: 8px; z-index: 3;
-  display: inline-flex; align-items: center; gap: 3px;
-  padding: 5px 10px; border-radius: 999px; cursor: pointer;
-  background: rgba(255,251,255,.94); border: 2px solid var(--y2k-ink);
-  color: var(--y2k-ink); font-size: 12px; font-weight: 800; line-height: 1.2;
-  box-shadow: 2px 2px 0 rgba(55,36,94,.75);
-  transition: transform .15s ease, background .15s ease;
-}
-.mv-add-btn:hover { transform: translateY(-1px); background: #FFE3F1; }
-.mv-add-btn:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 rgba(55,36,94,.75); }
-.mv-add-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent), 2px 2px 0 rgba(55,36,94,.75); }
-.mv-add-btn.is-in { background: linear-gradient(90deg, var(--y2k-pink), var(--y2k-lav)); }
-.mv-add-btn .material-symbols-outlined { font-size: 16px; }
-.mv-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; }
-.mv-toolbar .mv-note { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
-.mv-picker { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 12px; scrollbar-width: thin; }
-.mv-adult-help { background: #FFF; border: 2px solid var(--y2k-ink); border-radius: 16px; box-shadow: 4px 4px 0 rgba(55,36,94,.75); padding: 14px 18px; margin: 0 0 14px; font-size: 13px; line-height: 1.7; }
-.mv-adult-help ol { margin: 6px 0 0; padding-left: 20px; list-style: decimal; }
-.mv-pick {
-  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px;
-  padding: 6px 12px 6px 7px; border-radius: 999px; cursor: pointer;
-  background: #FFF; border: 2px solid var(--y2k-ink); color: var(--y2k-ink);
-  font-size: 13px; font-weight: 700; box-shadow: 2px 2px 0 rgba(55,36,94,.7);
-  transition: transform .15s ease, background .15s ease;
-}
-.mv-pick:hover { transform: translateY(-1px); background: #FFF3B8; }
-.mv-pick.is-in { background: linear-gradient(90deg, var(--y2k-pink), var(--y2k-lav)); }
-.mv-pick:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent), 2px 2px 0 rgba(55,36,94,.7); }
-.mv-pick img { width: 26px; height: 26px; border-radius: 999px; object-fit: cover; border: 1.5px solid var(--y2k-ink); }
-.mv-pick .mv-pick-live { width: 8px; height: 8px; border-radius: 999px; background: #E91916; flex: 0 0 auto; }
-.mv-empty {
-  border: 2px dashed var(--y2k-ink); border-radius: 20px; background: rgba(255,251,255,.75);
-  padding: 44px 20px; text-align: center; color: var(--y2k-ink);
-}
-.mv-empty .material-symbols-outlined { font-size: 44px; color: var(--accent-strong); }
-.mv-grid { display: grid; gap: 16px; }
-.mv-grid[data-layout="grid"] { grid-template-columns: repeat(2, minmax(0,1fr)); }
-.mv-grid[data-layout="grid"][data-count="1"] { grid-template-columns: minmax(0,1fr); }
-.mv-grid[data-layout="split"] { grid-template-columns: repeat(2, minmax(0,1fr)); }
-.mv-grid[data-layout="split"][data-count="1"] { grid-template-columns: minmax(0,1fr); }
-.mv-grid[data-layout="focus"] { grid-template-columns: minmax(0,2fr) minmax(0,1fr); }
-.mv-grid[data-layout="focus"] .mv-cell:first-child { grid-row: span 3; }
-.mv-grid[data-layout="focus"][data-count="1"] { grid-template-columns: minmax(0,1fr); }
-.mv-cell {
-  background: #FFF; border: 2px solid var(--y2k-ink); border-radius: 18px;
-  box-shadow: 5px 5px 0 rgba(55,36,94,.8); overflow: hidden;
-  display: flex; flex-direction: column; min-width: 0;
-}
-.mv-cell-head {
-  display: flex; align-items: center; gap: 8px; padding: 7px 10px;
-  background: linear-gradient(90deg, #FFC2DC, #D9C6FF 55%, #BDE3FF);
-  border-bottom: 2px solid var(--y2k-ink); color: var(--y2k-ink);
-}
-.mv-cell-title { font-weight: 800; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.mv-cell-meta { font-size: 12px; font-weight: 700; white-space: nowrap; opacity: .85; }
-.mv-cell-head .mv-spacer { flex: 1 1 auto; }
-.mv-icon-btn {
-  flex: 0 0 auto; width: 32px; height: 32px; border-radius: 999px; cursor: pointer;
-  display: inline-flex; align-items: center; justify-content: center;
-  background: rgba(255,251,255,.94); border: 2px solid var(--y2k-ink); color: var(--y2k-ink);
-  box-shadow: 2px 2px 0 rgba(55,36,94,.7); padding: 0; text-decoration: none;
-  transition: transform .15s ease, background .15s ease;
-}
-.mv-icon-btn:hover { transform: translateY(-1px); background: #FFF3B8; }
-.mv-icon-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent), 2px 2px 0 rgba(55,36,94,.7); }
-.mv-icon-btn.is-on { background: linear-gradient(135deg, #FFE066, #FF9EC7); }
-.mv-icon-btn .material-symbols-outlined { font-size: 18px; }
-.mv-stage { display: flex; background: #17102B; min-height: 0; flex: 1 1 auto; }
-.mv-player { flex: 1 1 auto; min-width: 0; aspect-ratio: 16 / 9; overflow: hidden; }
-/* SOOP 聊天室在播放器 iframe 內（寬 296px）：關閉聊天時把 iframe
-   加寬 296px 讓聊天欄被容器裁掉，不重載播放器（借鏡 soop-multi-view 做法）。 */
-.mv-grid[data-chat="off"] .mv-player iframe[data-mv-platform="soop"] { width: calc(100% + 296px); }
-.mv-grid[data-chat="off"] .mv-chat { display: none; }
-.mv-player iframe { width: 100%; height: 100%; border: 0; display: block; }
-.mv-chat { flex: 0 0 300px; min-width: 0; border-left: 2px solid var(--y2k-ink); }
-.mv-chat iframe { width: 100%; height: 100%; border: 0; display: block; }
-.mv-fallback { position: relative; aspect-ratio: 16 / 9; flex: 1 1 auto; min-width: 0; }
-.mv-fallback img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.mv-fallback .mv-fallback-cta {
-  position: absolute; inset: auto 12px 12px auto; display: inline-flex; align-items: center; gap: 5px;
-  padding: 9px 16px; border-radius: 999px; background: #E91916; color: #FFF;
-  border: 2px solid var(--y2k-ink); font-weight: 800; font-size: 14px; text-decoration: none;
-  box-shadow: 3px 3px 0 rgba(55,36,94,.8);
-}
-.mv-offline-tag { background: #37245E; color: #FFF; border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 800; white-space: nowrap; }
-@media (max-width: 860px) {
-  .mv-grid[data-layout="grid"], .mv-grid[data-layout="split"], .mv-grid[data-layout="focus"] { grid-template-columns: minmax(0,1fr); }
-  .mv-grid[data-layout="focus"] .mv-cell:first-child { grid-row: auto; }
-  .mv-stage { flex-direction: column; }
-  .mv-chat { flex: 0 0 320px; border-left: 0; border-top: 2px solid var(--y2k-ink); }
-}
-@media (prefers-reduced-motion: reduce) { .mv-add-btn, .mv-pick, .mv-icon-btn { transition: none; } }
-
 ::-webkit-scrollbar { width: 12px; }
 ::-webkit-scrollbar-track { background: #F6DFF7; }
 ::-webkit-scrollbar-thumb { background: var(--y2k-pink); border: 2px solid var(--y2k-ink); border-radius: 999px; }
@@ -1610,10 +1514,6 @@ input.input-field:focus, textarea.input-field:focus {
   <button id="tab-igfeed" class="tab-btn relative flex-1 py-3 px-4 rounded-xl text-sm font-semibold flex items-center justify-center gap-2" onclick="showPage('igfeed')">
     <span class="material-symbols-outlined text-[20px]">photo_camera</span>IG 通知
     <span id="igUnreadBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[var(--live)] text-white text-[11px] font-bold flex items-center justify-center leading-none">0</span>
-  </button>
-  <button id="tab-multiview" class="tab-btn relative flex-1 px-4 rounded-xl text-sm font-semibold flex items-center justify-center gap-2" onclick="showPage('multiview')">
-    <span class="material-symbols-outlined text-[20px]">splitscreen</span>多視窗
-    <span id="mvCount" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[var(--live)] text-white text-[11px] font-bold flex items-center justify-center leading-none">0</span>
   </button>
   <div class="relative flex-1 group">
     <button id="tab-request" class="tab-btn w-full px-4 rounded-xl text-sm font-semibold flex items-center justify-center gap-2" onclick="showPage('request')">
@@ -1761,45 +1661,6 @@ input.input-field:focus, textarea.input-field:focus {
 
   <div class="space-y-4" id="igFeedContainer"></div>
 
-</section>
-
-<!-- MULTIVIEW -->
-<section class="page-section hidden" id="page-multiview">
-  <div class="mv-toolbar" role="group" aria-label="多視窗版型">
-    <button type="button" class="filter-chip is-active" data-mv-layout="grid" aria-pressed="true" onclick="setMultiviewLayout('grid', this)">2×2 格狀</button>
-    <button type="button" class="filter-chip" data-mv-layout="focus" aria-pressed="false" onclick="setMultiviewLayout('focus', this)">1+2 主畫面</button>
-    <button type="button" class="filter-chip" data-mv-layout="split" aria-pressed="false" onclick="setMultiviewLayout('split', this)">左右分割</button>
-    <button type="button" class="filter-chip" id="mvChatChip" aria-pressed="false" onclick="toggleMultiviewChat(this)">顯示聊天室</button>
-    <button type="button" class="btn-ghost btn-sm" onclick="copyMultiviewLink()">
-      <span class="material-symbols-outlined text-[20px]">link</span>複製分享連結
-    </button>
-    <button type="button" class="btn-ghost btn-sm" onclick="clearMultiview()">
-      <span class="material-symbols-outlined text-[20px]">clear_all</span>清空
-    </button>
-    <button type="button" class="btn-ghost btn-sm" onclick="loginSoopForMultiview()">
-      <span class="material-symbols-outlined text-[20px]">login</span>登入 SOOP（19+）
-    </button>
-    <button type="button" class="btn-ghost btn-sm" aria-expanded="false" onclick="toggleMultiviewAdultHelp(this)">
-      <span class="material-symbols-outlined text-[20px]">help</span>19+ 看不了？
-    </button>
-    <span class="mv-note">選 2–4 位直播中主播同時看，預設靜音，點喇叭開聲音（同時只有一格有聲）。</span>
-  </div>
-  <div id="mvAdultHelp" class="mv-adult-help hidden" role="note">
-    <p class="font-bold">SOOP 19+ 直播在多視窗看的步驟</p>
-    <ol>
-      <li>先確認你的 SOOP 帳號已完成成年／實名驗證（每年需續驗；沒驗證的帳號在原站也看不了）。</li>
-      <li>按上方「登入 SOOP（19+）」，在跳出的 SOOP 官方視窗登入，登入後關閉視窗，這裡會自動重新載入 SOOP 格子。</li>
-      <li>Firefox 若仍顯示 Age Restriction：點網址列左邊的盾牌圖示，把本站的「加強型追蹤保護」關閉（只對本站生效），再重新整理。Firefox 預設把跨站登入 cookie 分隔開，所以在 SOOP 原站登入不會自動帶進多視窗。</li>
-      <li>Chrome／Edge 若仍不行：SOOP 登入 cookie 本身不允許跨站帶入，社群多視窗站是靠擴充功能／userscript 修 cookie 才能登入；或改用 Firefox 加上一步的例外。</li>
-    </ol>
-  </div>
-  <div class="mv-picker" id="mvPicker" aria-label="直播中主播，點選加入或移除多視窗"></div>
-  <div class="mv-empty" id="mvEmpty">
-    <span class="material-symbols-outlined" aria-hidden="true">splitscreen</span>
-    <p class="font-bold mt-2">還沒選主播</p>
-    <p class="text-sm mt-1">點上方直播中主播，或在主播列表的直播卡片按「＋多視窗」，最多同時看 4 位。</p>
-  </div>
-  <div class="mv-grid" id="mvGrid" data-layout="grid" data-count="0" data-chat="off"></div>
 </section>
 
 <!-- REQUEST -->
@@ -2155,8 +2016,7 @@ input.input-field:focus, textarea.input-field:focus {
  * 這裡不使用 google.script.run。
  */
 const ADMIN_PATH = '/abg2jwzoesvihc';
-const INITIAL_PAGE = location.pathname.replace(/\/$/, '') === ADMIN_PATH ? 'admin'
-  : (new URLSearchParams(location.search).has('mv') ? 'multiview' : 'list');
+const INITIAL_PAGE = location.pathname.replace(/\/$/, '') === ADMIN_PATH ? 'admin' : 'list';
 
 // ★ 把這裡換成你的 GAS Web App /exec 網址。
 const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwwNEYVx2elT6FLZla7wDr9n6upGcZlhUgBmSt3fuNWj3vlMZqkjA32rkwnaAr0O_0gYA/exec';
@@ -2563,7 +2423,6 @@ function hydrateFromCache() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  initMultiviewFromUrl();
   activateTab(INITIAL_PAGE);
   showPage(INITIAL_PAGE);
   refreshIgUnreadBadge();
@@ -2651,7 +2510,7 @@ function activateTab(name) {
 }
 
 function showPage(name) {
-  ['list','gallery','igfeed','multiview','request','admin'].forEach(page => {
+  ['list','gallery','igfeed','request','admin'].forEach(page => {
     const el = document.getElementById('page-' + page);
     if (el) el.classList.toggle('hidden', page !== name);
   });
@@ -2665,14 +2524,6 @@ function showPage(name) {
 
   if (name === 'gallery') {
     loadGallery();
-  }
-
-  if (name === 'multiview') {
-    if (!listLoaded) {
-      listLoaded = true;
-      loadStreamers().then(() => renderMultiview());
-    }
-    renderMultiview();
   }
 
   if (name === 'igfeed') {
@@ -2775,7 +2626,6 @@ async function loadStreamers(forceRefresh = false, isPoll = false) {
     }
     updateLiveStats();
     writeSiteCache(lastCheckedText);
-    onStreamersUpdatedForMultiview();
   }
 
   try {
@@ -3435,13 +3285,6 @@ function renderCards(animate = true) {
             </button>
           </div>
           ${isLive ? `<span class="viewer-overlay">${viewer.toLocaleString()} 人觀看</span>` : ''}
-          ${isLive ? `<button type="button" class="mv-add-btn ${mvKeys.includes(item.cardKey) ? 'is-in' : ''}"
-            aria-pressed="${mvKeys.includes(item.cardKey) ? 'true' : 'false'}"
-            aria-label="${mvKeys.includes(item.cardKey) ? '移出多視窗' : '加入多視窗'} ${escapeAttr(nickname)}"
-            onclick="toggleMultiview('${escapeAttr(item.cardKey)}', event)"
-            onkeydown="event.stopPropagation()">
-            <span class="material-symbols-outlined" aria-hidden="true">splitscreen</span>${mvKeys.includes(item.cardKey) ? '已加入' : '＋多視窗'}
-          </button>` : ''}
         </div>
         <div class="card-info">
           ${renderAvatar(item, 'card')}
@@ -5429,379 +5272,6 @@ function normalizeInstagram(value) {
 
   return 'https://instagram.com/' + str.replace(/^@/, '');
 }
-
-
-/* ============================================================
- * Multiview 多視窗（預覽）
- * 選 2–4 位直播中主播同時看：固定版型 2×2 / 1+2 / 左右分割，
- * 選取主播編碼進 URL（?mv=soop:id,twitch:login&layout=grid）可分享。
- * Twitch 用官方 player/chat embed（parent=目前網域）；
- * SOOP 用官方 direct 播放器（play.sooplive.com/{id}/direct?fromApi=1，
- * PonReady/Pload 握手帶 mutePlay/showChat，借鏡 soop-multi-view/mullive），
- * 實測 Firefox 可載入、聊天室可開關；19+ 直播在 embed 顯示年齡
- * 限制畫面，需原站登入觀看（格子標題列有原站連結）。
- * PandaLive 無公開 embed，降級為縮圖＋進入直播按鈕。
- * 預設全靜音，點喇叭才開聲且同時只有一格有聲，避免多開爆 CPU/音量。
- * 輪詢更新不重建 iframe（只更新標題列人數/下台標籤與 picker）。
- * ============================================================ */
-const MV_MAX = 4;
-let mvKeys = [];
-let mvLayout = 'grid';
-let mvChat = false;
-let mvUnmutedKey = null;
-let mvBuiltSig = '';
-
-function mvItem(key) { return streamers.find(x => x.cardKey === key) || null; }
-
-/* 這格實際播哪個平台：雙平台優先播直播中的那邊（都直播優先 SOOP，
- * 使用者可在格子切換）；未直播時用主平台顯示離線畫面。 */
-function mvPlatformFor(item) {
-  const choice = item && item._mvPlatform;
-  if (choice) return choice;
-  if (!item) return 'soop';
-  if (item.platform === 'twitch') return 'twitch';
-  if (item.platform === 'panda') return 'panda';
-  const status = item.status || {};
-  const twitch = getTwitchStatus(item);
-  if (!status.isLive && twitch && twitch.isLive) return 'twitch';
-  return 'soop';
-}
-
-function mvEmbedUrl(item, platform) {
-  const muted = mvUnmutedKey !== item.cardKey;
-  if (platform === 'twitch') {
-    const login = item.platform === 'twitch' ? item.login : getTwitchLogin(item);
-    return 'https://player.twitch.tv/?channel=' + encodeURIComponent(login) +
-      '&parent=' + encodeURIComponent(location.hostname) +
-      '&muted=' + (muted ? 'true' : 'false') + '&autoplay=true';
-  }
-  if (platform === 'soop') {
-    /* SOOP 官方 direct 播放器（借鏡 joyfuI/soop-multi-view 與
-     * jebibot/mullive 的做法，程式碼為原創）：載入後播放器送
-     * PonReady，宿主回 Pload 帶 mutePlay/showChat/autoPlay。 */
-    return 'https://play.sooplive.com/' + encodeURIComponent(item.content) +
-      '/direct?fromApi=1';
-  }
-  return '';
-}
-
-function mvChatUrl(item) {
-  const login = item.platform === 'twitch' ? item.login : getTwitchLogin(item);
-  return 'https://www.twitch.tv/embed/' + encodeURIComponent(login) +
-    '/chat?parent=' + encodeURIComponent(location.hostname) + '&darkpopout';
-}
-
-function mvOriginalUrl(item, platform) {
-  const status = item.status || {};
-  if (platform === 'twitch') {
-    const twitch = getTwitchStatus(item);
-    return (twitch && (twitch.liveUrl || twitch.channelUrl)) ||
-      'https://www.twitch.tv/' + encodeURIComponent(item.login || '');
-  }
-  if (platform === 'panda') {
-    return status.liveUrl || status.channelUrl ||
-      'https://www.pandalive.co.kr/live/play/' + encodeURIComponent(item.login || '');
-  }
-  return status.liveUrl || ('https://play.sooplive.com/' + encodeURIComponent(item.content || ''));
-}
-
-function mvSyncUrl() {
-  const url = new URL(location.href);
-  if (mvKeys.length) {
-    url.searchParams.set('mv', mvKeys.join(','));
-    url.searchParams.set('layout', mvLayout);
-  } else {
-    url.searchParams.delete('mv');
-    url.searchParams.delete('layout');
-  }
-  history.replaceState(null, '', url.toString());
-  const badge = document.getElementById('mvCount');
-  if (badge) {
-    badge.textContent = String(mvKeys.length);
-    badge.classList.toggle('hidden', !mvKeys.length);
-  }
-}
-
-function toggleMultiview(cardKey, event) {
-  if (event) { event.stopPropagation(); event.preventDefault(); }
-  const item = mvItem(cardKey);
-  const name = item ? streamerNickname(item) : cardKey;
-  if (mvKeys.includes(cardKey)) {
-    mvKeys = mvKeys.filter(k => k !== cardKey);
-    if (mvUnmutedKey === cardKey) mvUnmutedKey = null;
-    showToast('已把 ' + name + ' 移出多視窗');
-  } else {
-    if (mvKeys.length >= MV_MAX) {
-      showToast('多視窗最多同時看 ' + MV_MAX + ' 位，先移除一位再加', 'error');
-      return;
-    }
-    mvKeys.push(cardKey);
-    showToast('已把 ' + name + ' 加入多視窗（' + mvKeys.length + '/' + MV_MAX + '）');
-  }
-  mvSyncUrl();
-  renderCards(false);
-  renderMultiview();
-}
-
-function clearMultiview() {
-  mvKeys = [];
-  mvUnmutedKey = null;
-  mvSyncUrl();
-  renderCards(false);
-  renderMultiview();
-}
-
-function setMultiviewLayout(layout, btn) {
-  mvLayout = layout;
-  document.querySelectorAll('[data-mv-layout]').forEach(chip => {
-    const active = chip.dataset.mvLayout === layout;
-    chip.classList.toggle('is-active', active);
-    chip.setAttribute('aria-pressed', active ? 'true' : 'false');
-  });
-  const grid = document.getElementById('mvGrid');
-  if (grid) grid.dataset.layout = layout;
-  mvSyncUrl();
-}
-
-function toggleMultiviewChat(btn) {
-  mvChat = !mvChat;
-  if (btn) {
-    btn.classList.toggle('is-active', mvChat);
-    btn.setAttribute('aria-pressed', mvChat ? 'true' : 'false');
-  }
-  const grid = document.getElementById('mvGrid');
-  if (grid) grid.dataset.chat = mvChat ? 'on' : 'off';
-}
-
-function toggleMultiviewMute(cardKey) {
-  mvUnmutedKey = mvUnmutedKey === cardKey ? null : cardKey;
-  mvBuiltSig = '';
-  renderMultiviewCells();
-}
-
-function switchMultiviewPlatform(cardKey) {
-  const item = mvItem(cardKey);
-  if (!item) return;
-  item._mvPlatform = mvPlatformFor(item) === 'soop' ? 'twitch' : 'soop';
-  mvBuiltSig = '';
-  renderMultiviewCells();
-}
-
-/* 19+：SOOP 登入 cookie 不是 SameSite=None，跨站 iframe 帶不到原站
- * 登入態（Firefox TCP 又把 cookie 依本站分隔）。流程：跳出 SOOP 官方
- * 登入視窗讓使用者用自己已成年驗證的帳號登入，關閉後重載 SOOP 格子；
- * Firefox 仍被擋時需對本站關閉加強型追蹤保護（見說明面板）。 */
-function loginSoopForMultiview() {
-  const popup = window.open('https://login.sooplive.com/afreeca/login.php',
-    'soop2-soop-login', 'popup,width=520,height=640');
-  if (!popup) {
-    showToast('登入視窗被瀏覽器擋下，請允許本站彈出視窗後再試', 'error');
-    return;
-  }
-  showToast('在跳出的 SOOP 視窗登入，登入後關閉視窗會自動重新載入');
-  const timer = setInterval(() => {
-    if (!popup.closed) return;
-    clearInterval(timer);
-    document.querySelectorAll('.mv-player iframe[data-mv-platform="soop"]')
-      .forEach(frame => { frame.src = frame.src; });
-    showToast('已重新載入 SOOP 格子；若仍顯示 Age Restriction，點「19+ 看不了？」看步驟');
-  }, 600);
-}
-
-function toggleMultiviewAdultHelp(btn) {
-  const panel = document.getElementById('mvAdultHelp');
-  if (!panel) return;
-  const open = panel.classList.toggle('hidden') === false;
-  if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-}
-
-async function copyMultiviewLink() {
-  if (!mvKeys.length) {
-    showToast('先選至少一位主播，再複製分享連結', 'error');
-    return;
-  }
-  mvSyncUrl();
-  try {
-    await navigator.clipboard.writeText(location.href);
-    showToast('分享連結已複製，開啟就會直接進多視窗');
-  } catch (e) {
-    showToast('複製失敗，請直接複製網址列連結', 'error');
-  }
-}
-
-function renderMultiviewPicker() {
-  const picker = document.getElementById('mvPicker');
-  if (!picker) return;
-  const live = streamers.filter(item => isItemLive(item))
-    .sort((a, b) => (isFavorite(b) ? 1 : 0) - (isFavorite(a) ? 1 : 0));
-  if (!live.length) {
-    picker.innerHTML = '<span class="mv-note" style="font-size:13px;color:var(--muted)">目前沒有主播直播中，開台後這裡會出現可加入的主播。</span>';
-    return;
-  }
-  picker.innerHTML = live.map(item => {
-    const inMv = mvKeys.includes(item.cardKey);
-    const cover = getFeaturedImages(item)[0];
-    return '<button type="button" class="mv-pick' + (inMv ? ' is-in' : '') + '"' +
-      ' aria-pressed="' + (inMv ? 'true' : 'false') + '"' +
-      ' onclick="toggleMultiview(\'' + escapeAttr(item.cardKey) + '\', event)">' +
-      '<img src="' + escapeAttr(cover.url) + '" alt="" loading="lazy" decoding="async">' +
-      '<span class="mv-pick-live" aria-hidden="true"></span>' +
-      escapeHtml(streamerNickname(item)) +
-      '<span aria-hidden="true">' + (inMv ? '✓' : '＋') + '</span></button>';
-  }).join('');
-}
-
-function mvCellHtml(item) {
-  const platform = mvPlatformFor(item);
-  const live = isItemLive(item);
-  const nickname = streamerNickname(item);
-  const platformLabel = platform === 'twitch' ? 'Twitch'
-    : platform === 'panda' ? 'PandaLive' : 'SOOP';
-  const dual = item.platform === 'soop' && !!getTwitchLogin(item);
-  const unmuted = mvUnmutedKey === item.cardKey;
-  const cover = getFeaturedImages(item)[0];
-
-  let stage;
-  if (platform === 'panda') {
-    stage = '<div class="mv-fallback"><img src="' + escapeAttr(cover.url) + '" alt="' +
-      escapeAttr(nickname) + '">' +
-      '<a class="mv-fallback-cta" href="' + escapeAttr(mvOriginalUrl(item, platform)) +
-      '" target="_blank" rel="noopener noreferrer">進入直播</a></div>';
-  } else {
-    stage = '<div class="mv-player"><iframe src="' + escapeAttr(mvEmbedUrl(item, platform)) +
-      '" name="' + escapeAttr(platform === 'soop' ? item.content : '') + '"' +
-      ' data-mv-platform="' + platform + '" data-mv-cell-key="' + escapeAttr(item.cardKey) + '"' +
-      ' title="' + escapeAttr(nickname) + ' 直播" allowfullscreen' +
-      ' allow="autoplay; fullscreen; encrypted-media; picture-in-picture"></iframe></div>';
-    if (platform === 'twitch') {
-      stage += '<div class="mv-chat"><iframe src="' + escapeAttr(mvChatUrl(item)) +
-        '" title="' + escapeAttr(nickname) + ' 聊天室"></iframe></div>';
-    }
-  }
-
-  return '<article class="mv-cell" data-mv-key="' + escapeAttr(item.cardKey) + '">' +
-    '<div class="mv-cell-head">' +
-      '<span class="mv-cell-title">' + escapeHtml(nickname) + '</span>' +
-      (live ? '' : '<span class="mv-offline-tag">已下台</span>') +
-      '<span class="mv-cell-meta" data-mv-meta>' + platformLabel +
-        (live ? ' · ' + itemViewerCount(item).toLocaleString() + ' 人觀看' : '') + '</span>' +
-      '<span class="mv-spacer"></span>' +
-      (dual ? '<button type="button" class="mv-icon-btn" title="切換 SOOP／Twitch 播放來源"' +
-        ' aria-label="切換播放來源" onclick="switchMultiviewPlatform(\'' +
-        escapeAttr(item.cardKey) + '\')"><span class="material-symbols-outlined">swap_horiz</span></button>' : '') +
-      '<button type="button" class="mv-icon-btn' + (unmuted ? ' is-on' : '') + '"' +
-        ' title="' + (unmuted ? '靜音' : '開聲音（其他格自動靜音）') + '"' +
-        ' aria-label="' + (unmuted ? '靜音' : '開聲音') + ' ' + escapeAttr(nickname) + '"' +
-        ' aria-pressed="' + (unmuted ? 'true' : 'false') + '"' +
-        ' onclick="toggleMultiviewMute(\'' + escapeAttr(item.cardKey) + '\')">' +
-        '<span class="material-symbols-outlined">' + (unmuted ? 'volume_up' : 'volume_off') + '</span></button>' +
-      '<button type="button" class="mv-icon-btn" title="重新載入這一格"' +
-        ' aria-label="重新載入 ' + escapeAttr(nickname) + '"' +
-        ' onclick="refreshMultiviewCell(\'' + escapeAttr(item.cardKey) + '\')">' +
-        '<span class="material-symbols-outlined">refresh</span></button>' +
-      '<a class="mv-icon-btn" href="' + escapeAttr(mvOriginalUrl(item, platform)) +
-        '" target="_blank" rel="noopener noreferrer" title="在原站開啟"' +
-        ' aria-label="在原站開啟 ' + escapeAttr(nickname) + '">' +
-        '<span class="material-symbols-outlined">open_in_new</span></a>' +
-      '<button type="button" class="mv-icon-btn" title="移出多視窗"' +
-        ' aria-label="移出多視窗 ' + escapeAttr(nickname) + '"' +
-        ' onclick="toggleMultiview(\'' + escapeAttr(item.cardKey) + '\', event)">' +
-        '<span class="material-symbols-outlined">close</span></button>' +
-    '</div>' +
-    '<div class="mv-stage">' + stage + '</div>' +
-  '</article>';
-}
-
-function renderMultiviewCells() {
-  const grid = document.getElementById('mvGrid');
-  const empty = document.getElementById('mvEmpty');
-  if (!grid) return;
-  const items = mvKeys.map(mvItem).filter(Boolean);
-  grid.dataset.layout = mvLayout;
-  grid.dataset.count = String(items.length);
-  grid.dataset.chat = mvChat ? 'on' : 'off';
-  if (empty) empty.classList.toggle('hidden', items.length > 0);
-  const sig = items.map(item => item.cardKey + ':' + mvPlatformFor(item)).join('|') +
-    '#' + (mvUnmutedKey || 'muted');
-  if (sig === mvBuiltSig && grid.children.length === items.length) {
-    updateMultiviewMetaInPlace();
-    return;
-  }
-  mvBuiltSig = sig;
-  grid.innerHTML = items.map(mvCellHtml).join('');
-}
-
-/* 輪詢後只更新標題列人數/下台標籤，不重建 iframe 打斷播放。 */
-function updateMultiviewMetaInPlace() {
-  document.querySelectorAll('.mv-cell').forEach(cell => {
-    const item = mvItem(cell.dataset.mvKey);
-    if (!item) return;
-    const meta = cell.querySelector('[data-mv-meta]');
-    const platform = mvPlatformFor(item);
-    const platformLabel = platform === 'twitch' ? 'Twitch'
-      : platform === 'panda' ? 'PandaLive' : 'SOOP';
-    if (meta) {
-      meta.textContent = platformLabel + (isItemLive(item)
-        ? ' · ' + itemViewerCount(item).toLocaleString() + ' 人觀看' : '');
-    }
-  });
-}
-
-function renderMultiview() {
-  renderMultiviewPicker();
-  renderMultiviewCells();
-}
-
-/* 直播狀態更新後：picker 跟著變，格子只就地更新（或首次資料到齊時建格）。 */
-function onStreamersUpdatedForMultiview() {
-  renderMultiviewPicker();
-  if (mvKeys.length) renderMultiviewCells();
-  else updateMultiviewMetaInPlace();
-}
-
-function refreshMultiviewCell(cardKey) {
-  const cell = document.querySelector('.mv-cell[data-mv-key="' + CSS.escape(cardKey) + '"]');
-  const frame = cell && cell.querySelector('.mv-player iframe');
-  if (frame) frame.src = frame.src;
-}
-
-/* SOOP direct 播放器握手：收到 PonReady 後回 Pload 設定靜音/聊天/自動播放。 */
-window.addEventListener('message', (event) => {
-  if (event.origin !== 'https://play.sooplive.com') return;
-  if (!event.data || event.data.cmd !== 'PonReady') return;
-  const frame = Array.from(document.querySelectorAll('.mv-player iframe[data-mv-platform="soop"]'))
-    .find(f => f.contentWindow === event.source);
-  if (!frame) return;
-  event.source.postMessage({
-    cmd: 'Pload',
-    id: frame.name,
-    mutePlay: mvUnmutedKey !== frame.dataset.mvCellKey,
-    autoPlay: true,
-    isAdShow: false,
-    showChat: true,
-    showQualityBox: true,
-    fromApi: '1'
-  }, event.origin);
-});
-
-function initMultiviewFromUrl() {
-  const params = new URLSearchParams(location.search);
-  const mv = params.get('mv');
-  if (mv) {
-    mvKeys = mv.split(',').map(s => s.trim()).filter(Boolean).slice(0, MV_MAX);
-  }
-  const layout = params.get('layout');
-  if (layout === 'grid' || layout === 'focus' || layout === 'split') {
-    mvLayout = layout;
-    document.querySelectorAll('[data-mv-layout]').forEach(chip => {
-      const active = chip.dataset.mvLayout === layout;
-      chip.classList.toggle('is-active', active);
-      chip.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
-  }
-  mvSyncUrl();
-}
-
 
 function escapeHtml(value) {
   return String(value ?? '')
