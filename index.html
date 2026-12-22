@@ -3064,6 +3064,11 @@ function getFeaturedImages(item, index) {
     images.push(entry);
   }
 
+  // 使用者指定封面（手動圖欄位同步前先顯示；同網址去重不重複）
+  const MANUAL_COVER_OVERRIDES = { bks1004: '/images/bks1004.svg' };
+  const overrideUrl = MANUAL_COVER_OVERRIDES[String((item && (item.content || item.login)) || '').toLowerCase()];
+  if (overrideUrl) push({ url: overrideUrl, source: 'manual', postUrl: '', publishedAt: '', caption: '' });
+
   const username = parseInstagramUsername(item && item.instagram);
   const igPostsForUser = ((username && idx[username]) || [])
     .map(post => normalizeIgPost(post))
