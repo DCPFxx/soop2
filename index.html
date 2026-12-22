@@ -313,8 +313,8 @@ input.input-field:focus, textarea.input-field:focus {
 .filter-chip.is-active { background: var(--accent-strong); color: var(--accent-ink); }
 .filter-chip.is-active:hover { background: var(--accent-strong-hover); color: var(--accent-ink); }
 
-/* 主播網格：緊湊 feed 密度 */
-#cardList { display: grid; grid-template-columns: 1fr; gap: 24px 16px; }
+/* 主播網格：卡片間距加大（使用者回饋太擠，列 24→32、欄 16→24） */
+#cardList { display: grid; grid-template-columns: 1fr; gap: 32px 24px; }
 @media (min-width: 480px) { #cardList { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 820px) { #cardList { grid-template-columns: repeat(3, 1fr); } }
 @media (min-width: 1180px) { #cardList { grid-template-columns: repeat(4, 1fr); } }
@@ -448,7 +448,7 @@ input.input-field:focus, textarea.input-field:focus {
   background: var(--surface); border: 1px solid rgba(233, 25, 22, .45);
   border-radius: var(--radius-panel);
 }
-.skeleton-grid { display: grid; grid-template-columns: 1fr; gap: 24px 16px; }
+.skeleton-grid { display: grid; grid-template-columns: 1fr; gap: 32px 24px; }
 @media (min-width: 480px) { .skeleton-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 820px) { .skeleton-grid { grid-template-columns: repeat(3, 1fr); } }
 @media (min-width: 1180px) { .skeleton-grid { grid-template-columns: repeat(4, 1fr); } }
@@ -1155,36 +1155,39 @@ html::after {
   transition: opacity .07s linear, visibility 0s linear .07s;
 }
 
-/* 直播中流光外框（預覽）：硬陰影換成粉紫藍流光邊框＋像素星點，
-   未直播維持硬陰影，一眼區隔。::after 改 conic-gradient 以
-   @property 角度旋轉流動（合成層外僅重繪漸層，直播卡數量有限），
-   外加柔和光暈 box-shadow（模糊邊、無直線段）。
-   hover/tilt 時不淡掉，改柔化光暈，流光跟著卡片一起傾斜，
-   外圍無深色形狀，Firefox 不露黑實線。 */
+/* 直播中流光外框（預覽，柔光版）：硬陰影換成粉紫藍柔光，
+   未直播維持硬陰影，一眼區隔。使用者回饋濃度夠但太硬，
+   故降飽和改粉彩色、邊框 blur 柔邊、光暈擴散加大更淡、
+   流動放慢（8s）、星點減弱，整體像柔光呼吸而非硬邊霓虹。
+   ::after 以 @property 角度旋轉 conic-gradient（直播卡數量有限），
+   hover/tilt 時跟著卡片一起傾斜，外圍無深色形狀，
+   Firefox 不露黑實線。 */
 @property --live-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
 @keyframes y2k-live-flow { to { --live-angle: 360deg; } }
-@keyframes y2k-live-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+@keyframes y2k-live-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
 .streamer-card.is-live::after {
-  inset: -9px;
-  border-radius: 23px;
+  inset: -10px;
+  border-radius: 24px;
   background-image:
-    radial-gradient(circle, rgba(255,255,255,.95) 1.2px, rgba(255,255,255,0) 1.7px),
-    conic-gradient(from var(--live-angle), #FF5FA8, #FF9ED2, #C4B5FD, #8ECDF5, #7FE7DC, #FFE066, #FF9ED2, #FF5FA8);
-  background-size: 18px 18px, cover;
+    radial-gradient(circle, rgba(255,255,255,.45) .9px, rgba(255,255,255,0) 1.6px),
+    conic-gradient(from var(--live-angle), #F6B8D0, #FAD3E4, #DCD2F7, #BFE0F5, #BDEBE2, #F7E7B4, #FAD3E4, #F6B8D0);
+  background-size: 26px 26px, cover;
   transform: none;
-  opacity: 1;
+  opacity: .88;
   visibility: visible;
-  box-shadow: 0 0 18px rgba(240, 98, 176, .65), 0 0 36px rgba(142, 205, 245, .45);
-  animation: y2k-live-flow 3.2s linear infinite;
-  transition: opacity .3s ease, box-shadow .3s ease;
+  filter: blur(3px) saturate(.9);
+  box-shadow: 0 0 26px rgba(244, 168, 200, .5), 0 0 52px rgba(168, 205, 240, .35);
+  animation: y2k-live-flow 8s linear infinite;
+  transition: opacity .45s ease, box-shadow .45s ease;
 }
 .streamer-card.is-live:hover::after, .streamer-card.is-live.tilting::after {
-  opacity: .92;
+  opacity: .82;
   visibility: visible;
-  box-shadow: 0 0 22px rgba(240, 98, 176, .45), 0 0 42px rgba(142, 205, 245, .32);
-  transition: opacity .07s linear, box-shadow .07s linear;
+  filter: blur(4px) saturate(.9);
+  box-shadow: 0 0 30px rgba(244, 168, 200, .42), 0 0 60px rgba(168, 205, 240, .3);
+  transition: opacity .2s ease, box-shadow .2s ease;
 }
-.streamer-card.is-live .live-pill { animation: y2k-live-pulse 1.6s ease-in-out infinite; }
+.streamer-card.is-live .live-pill { animation: y2k-live-pulse 2.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   .streamer-card.is-live::after, .streamer-card.is-live .live-pill { animation: none; }
 }
