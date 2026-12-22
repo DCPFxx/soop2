@@ -27,8 +27,8 @@ tailwind.config = {
       },
       keyframes: {
         fadeInUp: {
-          '0%': { opacity: '0', transform: 'translateY(12px)' },
-          '100%': { opacity: '1', transform: 'translateY(0)' }
+          '0%': { opacity: '0', transform: 'translate3d(0, 12px, 0)' },
+          '100%': { opacity: '1', transform: 'translate3d(0, 0, 0)' }
         },
         breathe: {
           '0%,100%': { transform: 'scale(.8)', opacity: '.55' },
@@ -1165,6 +1165,31 @@ html::after {
   opacity: 0;
   visibility: hidden;
   transition: opacity .07s linear, visibility 0s linear .07s;
+}
+/* 篩選/搜尋重渲染進場（Firefox 四角黑直線修復）：
+   進場 translateY 動畫期間，墨邊(::before)＋硬陰影/流光(::after)
+   與封面邊框在 transform 合成時會於四角露出黑色直線段，
+   使用者點分類後立刻滑過卡片、tilt 與進場動畫競速時更明顯。
+   進場期間比照 hover 先讓邊框/陰影完全透明退出，動畫結束
+   animationend 移除 class 後，再依既有 .35s 延遲平滑淡回，
+   不給直邊在移動中露出的機會。 */
+.streamer-card.animate-fade-in-up {
+  transform: translateZ(0);
+  isolation: isolate;
+}
+.streamer-card.animate-fade-in-up::before {
+  border-color: transparent;
+  transition: none;
+}
+.streamer-card.animate-fade-in-up::after,
+.streamer-card.is-live.animate-fade-in-up::after {
+  opacity: 0;
+  visibility: hidden;
+  transition: none;
+}
+.streamer-card.animate-fade-in-up .cover {
+  border-color: transparent;
+  transition: none;
 }
 
 /* 直播中流光外框（預覽，中濃度柔光版）：硬陰影換成粉紫藍流光，
