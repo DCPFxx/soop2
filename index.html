@@ -1117,10 +1117,11 @@ html::after {
    並把 box-shadow 換成實體偽元素陰影色塊，但使用者 Edge 實機在
    tilt 動態中四角仍見黑色實線段——只要動態中還存在「有直邊的
    深色形狀」（硬陰影色塊、2px 墨邊），GPU 光柵化就可能露線。
-   最徹底做法：tilt 期間完全移除外圍實線來源——陰影色塊化成
-   大模糊柔光（無直邊）、卡面與封面墨邊同步淡化；靜止才恢復
-   銳利硬陰影與墨邊，陰影回歸加延遲、等卡片回彈結束才淡入，
-   進出 tilt 全程看不到黑色實線段。 */
+   使用者截圖確認左上/左下/右下外圍實線段即硬陰影色塊 offset
+   後側邊在卡片下緣露出的短直線，靜止可見、tilt 更明顯，且
+   明確希望不要有實線：卡片陰影全狀態改柔和模糊（無直邊），
+   tilt 時再加大模糊化成柔光、墨邊同步淡化；靜止保留墨邊，
+   陰影回歸加延遲等回彈結束，全程看不到黑色實線段。 */
 .streamer-card {
   background: transparent;
   border: 2px solid transparent;
@@ -1148,9 +1149,10 @@ html::after {
 }
 .streamer-card::after {
   content: ""; position: absolute; inset: -2px; z-index: -2;
-  background: rgba(55, 36, 94, .85);
+  background: rgba(55, 36, 94, .38);
   border-radius: 16px;
-  transform: translate(5px, 5px);
+  filter: blur(12px);
+  transform: translate(3px, 9px) scale(.99);
   /* 回歸靜止時延遲淡入：等卡片回彈（.6s）大致結束，
      回彈動態中陰影仍是柔光、不露直邊 */
   transition: transform .45s ease .25s, filter .45s ease .25s,
