@@ -849,17 +849,17 @@ body.is-scrolling .gallery-grid, body.is-scrolling #cardList { pointer-events: n
   background: var(--bg-deep); border-bottom: 1px solid var(--line);
 }
 .bg-marquee-track { display: flex; align-items: center; max-width: 100%; white-space: nowrap; overflow: hidden; }
-.bg-marquee-track .announce-text { font-size: 12px; font-weight: 600; color: var(--muted); padding-left: 18px; overflow: hidden; text-overflow: ellipsis; }
+.bg-marquee-track .announce-text { font-size: 14px; font-weight: 600; color: var(--muted); padding-left: 18px; overflow: hidden; text-overflow: ellipsis; }
 /* 公告 Typewriter 游標：SOOP 藍閃爍，寬度固定避免打字時版面跳動 */
 .typewriter-cursor {
   display: inline-block; width: 1ch; margin-right: 18px;
-  font-size: 12px; font-weight: 700; color: var(--accent);
+  font-size: 14px; font-weight: 700; color: var(--accent);
   animation: typewriterBlink 1s steps(1) infinite;
 }
 @keyframes typewriterBlink { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }
 @media (max-width: 767px) {
-  .bg-marquee-track .announce-text { font-size: 11px; padding-left: 10px; }
-  .typewriter-cursor { font-size: 11px; margin-right: 10px; }
+  .bg-marquee-track .announce-text { font-size: 12px; padding-left: 10px; }
+  .typewriter-cursor { font-size: 12px; margin-right: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .typewriter-cursor { display: none; }
@@ -1036,12 +1036,20 @@ html::after {
 ::selection { background: var(--y2k-pink); color: var(--y2k-ink); }
 :focus-visible { outline: 3px solid var(--y2k-ink); outline-offset: 2px; }
 
-/* 公告條：粉色視窗列 */
+/* 公告條：粉色視窗列（內含可點連結，恢復 pointer events） */
 .bg-marquee-layer {
   background: linear-gradient(90deg, var(--y2k-pink), var(--y2k-lav), var(--y2k-sky));
   border-bottom: 2px solid var(--y2k-ink);
+  pointer-events: auto;
 }
 .bg-marquee-track .announce-text { color: var(--y2k-ink); font-weight: 800; }
+.announce-text a {
+  color: var(--accent-strong); font-weight: 900; text-decoration: underline;
+  text-decoration-thickness: 2px; text-underline-offset: 3px; border-radius: 4px;
+  padding: 0 2px; transition: background .15s ease;
+}
+.announce-text a:hover { background: #FFF3B8; }
+.announce-text a:focus-visible { outline: 2px solid var(--y2k-ink); outline-offset: 1px; background: #FFF3B8; }
 .typewriter-cursor { color: var(--accent-strong); }
 
 /* 頂欄：復古視窗 */
@@ -1432,6 +1440,36 @@ input.input-field:focus, textarea.input-field:focus {
 .toast-success { background: #FFF; color: var(--y2k-ink); }
 .admin-row { background: #FFF; border: 2px solid var(--y2k-ink); border-radius: 14px; }
 .status-chip { border: 2px solid var(--y2k-ink); border-radius: 999px; }
+
+/* 本機收藏＋開台通知（預覽）：星星泡泡鈕、收藏篩選、通知/匯出入工具列 */
+.fav-star {
+  pointer-events: auto; margin-left: auto; flex: 0 0 auto;
+  width: 38px; height: 38px; border-radius: 999px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255,251,255,.92); border: 2px solid var(--y2k-ink);
+  box-shadow: 2px 2px 0 rgba(55,36,94,.75); padding: 0;
+  transition: transform .15s ease, background .15s ease;
+}
+.fav-star svg { width: 20px; height: 20px; display: block; }
+.fav-star svg path { fill: #FFF; stroke: var(--y2k-ink); stroke-width: 1.6; stroke-linejoin: round; }
+.fav-star:hover { transform: scale(1.12) rotate(-6deg); background: #FFF3B8; }
+.fav-star:active { transform: scale(.94); }
+.fav-star:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent), 2px 2px 0 rgba(55,36,94,.75); }
+.fav-star.is-fav { background: linear-gradient(135deg, #FFE066, #FF9EC7); }
+.fav-star.is-fav svg path { fill: #FFD93D; }
+@keyframes fav-pop { 0% { transform: scale(.6) rotate(-24deg); } 55% { transform: scale(1.3) rotate(10deg); } 100% { transform: scale(1) rotate(0); } }
+.fav-star.fav-pop { animation: fav-pop .38s cubic-bezier(.34,1.56,.64,1); }
+.filter-chip .fav-count {
+  display: inline-block; min-width: 20px; padding: 0 5px; margin-left: 5px;
+  border-radius: 999px; background: #FF9EC7; color: var(--y2k-ink);
+  border: 1.5px solid var(--y2k-ink); font-size: 11px; font-weight: 800; line-height: 1.5;
+  vertical-align: 1px;
+}
+.fav-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 18px; max-width: 100%; }
+.fav-tools .btn-ghost { max-width: 100%; }
+.fav-tools .fav-tools-note { font-size: 12px; color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+.fav-tools .btn-ghost[aria-pressed="true"] { background: linear-gradient(90deg, #FFE066, #FFC2DC); }
+@media (prefers-reduced-motion: reduce) { .fav-star.fav-pop { animation: none; } .fav-star:hover { transform: none; } }
 ::-webkit-scrollbar { width: 12px; }
 ::-webkit-scrollbar-track { background: #F6DFF7; }
 ::-webkit-scrollbar-thumb { background: var(--y2k-pink); border: 2px solid var(--y2k-ink); border-radius: 999px; }
@@ -1442,8 +1480,8 @@ input.input-field:focus, textarea.input-field:focus {
 
 <img id="customCursor" class="custom-cursor-img" alt="" draggable="false" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
 
-<div class="bg-marquee-layer" role="note" aria-label="歡迎各位薛寶推薦喜歡的主播，在上方欄位可以進行推薦 ★">
-  <div class="bg-marquee-track" aria-hidden="true">
+<div class="bg-marquee-layer" id="announceBar">
+  <div class="bg-marquee-track">
     <span class="announce-text" id="announceTypewriter">歡迎各位薛寶推薦喜歡的主播，在上方欄位可以進行推薦 ★</span><span class="typewriter-cursor" id="announceCursor">▍</span>
   </div>
 </div>
@@ -1507,11 +1545,26 @@ input.input-field:focus, textarea.input-field:focus {
       <button type="button" class="filter-chip" data-filter="soop" aria-pressed="false" onclick="setListFilter('soop', this)">SOOP</button>
       <button type="button" class="filter-chip" data-filter="twitch" aria-pressed="false" onclick="setListFilter('twitch', this)">Twitch</button>
       <button type="button" class="filter-chip" data-filter="panda" aria-pressed="false" onclick="setListFilter('panda', this)">PandaLive</button>
+      <button type="button" class="filter-chip" data-filter="favorites" aria-pressed="false" onclick="setListFilter('favorites', this)">★ 我的收藏<span class="fav-count" id="favCount">0</span></button>
     </div>
     <button id="refreshBtn" class="btn-ghost btn-sm" onclick="loadStreamers(true)">
       <span class="material-symbols-outlined text-[20px]">sync</span>
       更新直播狀態
     </button>
+  </div>
+
+  <div class="fav-tools" aria-label="收藏與開台通知">
+    <button type="button" id="favNotifyBtn" class="btn-ghost btn-sm" aria-pressed="false" onclick="toggleFavoriteNotifications()">
+      <span class="material-symbols-outlined text-[20px]">notifications</span><span id="favNotifyLabel">開啟開台通知</span>
+    </button>
+    <button type="button" class="btn-ghost btn-sm" onclick="exportFavorites()">
+      <span class="material-symbols-outlined text-[20px]">download</span>匯出收藏
+    </button>
+    <button type="button" class="btn-ghost btn-sm" onclick="document.getElementById('favImportFile').click()">
+      <span class="material-symbols-outlined text-[20px]">upload</span>匯入收藏
+    </button>
+    <input type="file" id="favImportFile" accept="application/json,.json" class="hidden" onchange="importFavorites(this)">
+    <span class="fav-tools-note" id="favNotifyNote">收藏存在這台裝置；開啟通知後，收藏主播開台會提醒你（頁面開著時）。</span>
   </div>
 
   <div class="hidden" id="loading" aria-busy="true"><span class="sr-only">正在取得主播直播狀態</span><div class="skeleton-grid" aria-hidden="true"><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div></div></div>
@@ -1828,45 +1881,102 @@ input.input-field:focus, textarea.input-field:focus {
 
 <script>
 /*
- * 公告條 Typewriter：進頁面逐字打出，打完停留，
- * 每 30 秒快速刪字後重打；分頁不可見時跳過該次重播。
- * reduced-motion 直接完整顯示、不重播。
+ * 公告條 Typewriter：兩則公告輪流播放——推薦主播與多視窗工具提示。
+ * 逐字打出、停留、快速刪字、換下一則；多視窗那則的專案名稱是連結，
+ * 打字/刪字途中已打出的部分就可點（href 完整、新分頁開啟）。
+ * 滑鼠停在公告條上或鍵盤焦點在連結上時暫停輪替，不會打斷點擊。
+ * 分頁不可見時暫停；reduced-motion 不打字、直接完整顯示並定時換則。
  */
 (function initAnnounceTypewriter() {
   const el = document.getElementById('announceTypewriter');
+  const bar = document.getElementById('announceBar');
   if (!el) return;
-  const FULL_TEXT = el.textContent;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const TYPE_MS = 80;        // 每字間隔
+  const MESSAGES = [
+    [{ text: '歡迎各位薛寶推薦喜歡的主播，在上方欄位可以進行推薦 ★' }],
+    [
+      { text: '需要多視窗同時看？可用 ' },
+      { text: 'SOOP Multi View ↗', href: 'https://github.com/joyfuI/soop-multi-view' },
+      { text: ' / ' },
+      { text: 'Mul.Live ↗', href: 'https://github.com/jebibot/mullive' },
+      { text: ' ★' },
+    ],
+  ];
+  const plainLength = (msg) => msg.reduce((n, seg) => n + seg.text.length, 0);
+  const TYPE_MS = 80;         // 每字間隔
   const PUNCT_PAUSE_MS = 320; // 標點後稍停
-  const DELETE_MS = 24;       // 重播前快速刪字
-  const REPLAY_MS = 30000;    // 每 30 秒重播一次
+  const DELETE_MS = 24;       // 換則前快速刪字
+  const HOLD_MS = 15000;      // 每則打完停留（兩則一輪約 30 秒）
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let msgIndex = 0;
   let timer = null;
-  let typing = false;
+  let paused = false; // hover / focus 在公告條上
+
+  function render(count) {
+    const msg = MESSAGES[msgIndex];
+    el.textContent = '';
+    let remain = count;
+    for (const seg of msg) {
+      if (remain <= 0) break;
+      const part = seg.text.slice(0, remain);
+      remain -= seg.text.length;
+      if (seg.href) {
+        const a = document.createElement('a');
+        a.href = seg.href;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = part;
+        a.setAttribute('aria-label', seg.text.replace(' ↗', '') + '（新分頁開啟）');
+        el.appendChild(a);
+      } else {
+        el.appendChild(document.createTextNode(part));
+      }
+    }
+  }
+
+  function holdThen(next, delay) {
+    timer = setTimeout(() => {
+      if (document.hidden || paused) { holdThen(next, 1000); return; }
+      next();
+    }, delay == null ? HOLD_MS : delay);
+  }
 
   function typeFrom(index) {
-    typing = true;
-    el.textContent = FULL_TEXT.slice(0, index);
-    if (index >= FULL_TEXT.length) { typing = false; return; }
-    const ch = FULL_TEXT[index - 1];
-    const delay = ch && '，。、★'.includes(ch) ? PUNCT_PAUSE_MS : TYPE_MS;
+    const total = plainLength(MESSAGES[msgIndex]);
+    render(index);
+    if (index >= total) { holdThen(() => deleteFrom(total)); return; }
+    const plain = MESSAGES[msgIndex].map((seg) => seg.text).join('');
+    const ch = plain[index - 1];
+    const delay = ch && '，。、？★'.includes(ch) ? PUNCT_PAUSE_MS : TYPE_MS;
     timer = setTimeout(() => typeFrom(index + 1), delay);
   }
 
-  function deleteThenType() {
-    typing = true;
-    const current = el.textContent;
-    if (current.length === 0) { typeFrom(0); return; }
-    el.textContent = current.slice(0, -1);
-    timer = setTimeout(deleteThenType, DELETE_MS);
+  function deleteFrom(index) {
+    render(index);
+    if (index <= 0) {
+      msgIndex = (msgIndex + 1) % MESSAGES.length;
+      typeFrom(0);
+      return;
+    }
+    timer = setTimeout(() => deleteFrom(index - 1), DELETE_MS);
   }
 
+  if (bar) {
+    bar.addEventListener('mouseenter', () => { paused = true; });
+    bar.addEventListener('mouseleave', () => { paused = false; });
+    bar.addEventListener('focusin', () => { paused = true; });
+    bar.addEventListener('focusout', () => { paused = false; });
+  }
+
+  if (reduced) {
+    render(plainLength(MESSAGES[msgIndex]));
+    holdThen(function swap() {
+      msgIndex = (msgIndex + 1) % MESSAGES.length;
+      render(plainLength(MESSAGES[msgIndex]));
+      holdThen(swap);
+    });
+    return;
+  }
   typeFrom(0);
-  setInterval(() => {
-    if (document.hidden || typing) return;
-    clearTimeout(timer);
-    deleteThenType();
-  }, REPLAY_MS);
 })();
 
 /*
@@ -1988,6 +2098,174 @@ let lightboxIndex = 0;
 let adminBusy = false;
 let listQuery = '';
 let listFilter = 'all';
+
+
+/* ============================================================
+ * 本機收藏＋開台通知（預覽）
+ * 收藏以主播為單位（cardKey，跨平台合併卡只算一位）存
+ * localStorage，不需帳號。排序原則不打亂現有「直播優先」：
+ * 直播中的收藏排在其他直播中之前；離線收藏不跳過直播中，
+ * 只在「我的收藏」篩選裡排在離線收藏之前。
+ * 開台通知：45 秒輪詢偵測收藏主播未直播→直播才通知；
+ * 首次完整載入只建立基準（已直播的不通知），同主播
+ * 10 分鐘內不重複通知。瀏覽器通知需使用者按鈕授權，
+ * 未授權/被封鎖時改站內 toast，不強迫。
+ * ============================================================ */
+const FAVORITES_KEY = 'soop2-favorites-v1';
+let favoriteKeys = new Set();
+try {
+  const rawFav = JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]');
+  if (Array.isArray(rawFav)) favoriteKeys = new Set(rawFav.filter(k => typeof k === 'string'));
+} catch (e) { favoriteKeys = new Set(); }
+function saveFavorites() {
+  try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(Array.from(favoriteKeys))); } catch (e) {}
+  updateFavoriteUi();
+}
+function isFavorite(item) { return !!(item && favoriteKeys.has(item.cardKey)); }
+function updateFavoriteUi() {
+  const count = document.getElementById('favCount');
+  if (count) count.textContent = String(favoriteKeys.size);
+  updateNotifyButton();
+}
+function toggleFavorite(cardKey, btn, event) {
+  if (event) { event.stopPropagation(); event.preventDefault(); }
+  const item = streamers.find(x => x.cardKey === cardKey);
+  const name = item ? streamerNickname(item) : cardKey;
+  if (favoriteKeys.has(cardKey)) {
+    favoriteKeys.delete(cardKey);
+    saveFavorites();
+    showToast('已取消收藏 ' + name);
+  } else {
+    favoriteKeys.add(cardKey);
+    saveFavorites();
+    showToast('★ 已收藏 ' + name + '，開台會排在前面');
+  }
+  renderCards(false);
+  if (btn && favoriteKeys.has(cardKey)) {
+    const star = document.querySelector('.fav-star[data-fav-key="' + CSS.escape(cardKey) + '"]');
+    if (star) star.classList.add('fav-pop');
+  }
+}
+function exportFavorites() {
+  if (!favoriteKeys.size) { showToast('還沒有收藏，先點卡片右上角星星吧', 'error'); return; }
+  const payload = {
+    app: 'soop2', type: 'favorites', version: 1,
+    exportedAt: new Date().toISOString(),
+    favorites: Array.from(favoriteKeys)
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'soop2-favorites.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast('已匯出 ' + favoriteKeys.size + ' 位收藏主播');
+}
+function importFavorites(input) {
+  const file = input && input.files && input.files[0];
+  if (input) input.value = '';
+  if (!file) return;
+  file.text().then(text => {
+    let data;
+    try { data = JSON.parse(text); } catch (e) { throw new Error('檔案不是有效的 JSON'); }
+    const list = Array.isArray(data) ? data : (data && Array.isArray(data.favorites) ? data.favorites : null);
+    if (!list) throw new Error('找不到收藏清單，請用本站匯出的檔案');
+    const valid = list.filter(k => typeof k === 'string' && /^(soop|twitch|panda):.+/.test(k));
+    if (!valid.length) throw new Error('檔案裡沒有可匯入的收藏');
+    let added = 0;
+    valid.forEach(k => { if (!favoriteKeys.has(k)) { favoriteKeys.add(k); added++; } });
+    saveFavorites();
+    renderCards(false);
+    showToast('匯入完成：新增 ' + added + ' 位，共收藏 ' + favoriteKeys.size + ' 位');
+  }).catch(err => showToast(err.message || '匯入失敗', 'error'));
+}
+/* --- 開台通知 --- */
+let favLiveBaselineReady = false;
+let favPrevLiveState = {};
+const favLastNotifiedAt = {};
+function notificationPermissionState() {
+  if (!('Notification' in window)) return 'unsupported';
+  return Notification.permission; /* default / granted / denied */
+}
+function updateNotifyButton() {
+  const btn = document.getElementById('favNotifyBtn');
+  const label = document.getElementById('favNotifyLabel');
+  const note = document.getElementById('favNotifyNote');
+  if (!btn || !label) return;
+  const state = notificationPermissionState();
+  if (state === 'granted') {
+    btn.setAttribute('aria-pressed', 'true');
+    label.textContent = '開台通知已開啟';
+    if (note) note.textContent = '收藏主播開台時會跳通知（頁面開著時，每 45 秒檢查）。收藏存在這台裝置。';
+  } else if (state === 'denied') {
+    btn.setAttribute('aria-pressed', 'false');
+    label.textContent = '通知被瀏覽器封鎖';
+    if (note) note.textContent = '瀏覽器已封鎖本站通知，可到瀏覽器網站設定解除；站內提醒仍會顯示。';
+  } else if (state === 'unsupported') {
+    btn.setAttribute('aria-pressed', 'false');
+    label.textContent = '此瀏覽器不支援通知';
+    if (note) note.textContent = '收藏主播開台時改用站內提醒（頁面開著時）。';
+  } else {
+    btn.setAttribute('aria-pressed', 'false');
+    label.textContent = '開啟開台通知';
+    if (note) note.textContent = '收藏存在這台裝置；開啟通知後，收藏主播開台會提醒你（頁面開著時）。';
+  }
+}
+function toggleFavoriteNotifications() {
+  const state = notificationPermissionState();
+  if (state === 'granted') { showToast('開台通知已開啟，收藏主播開台會提醒你'); return; }
+  if (state === 'unsupported') { showToast('此瀏覽器不支援通知，開台時會用站內提醒', 'error'); return; }
+  if (state === 'denied') { showToast('通知已被瀏覽器封鎖，請到網站設定解除封鎖', 'error'); return; }
+  Notification.requestPermission().then(result => {
+    updateNotifyButton();
+    if (result === 'granted') showToast('開台通知已開啟，收藏主播開台會提醒你');
+    else showToast('未開啟通知，開台時會用站內提醒', 'error');
+  }).catch(() => updateNotifyButton());
+}
+function notifyFavoritesWentLive(items) {
+  if (!items.length) return;
+  const names = items.map(item => streamerNickname(item));
+  showToast('★ ' + names.join('、') + ' 開台了！');
+  if (notificationPermissionState() !== 'granted') return;
+  try {
+    const first = items[0];
+    const title = items.length === 1
+      ? names[0] + ' 開台了！'
+      : names.length + ' 位收藏主播開台了！';
+    const body = items.length === 1
+      ? (liveTitleDisplayZh(itemLiveTitle(first)) || itemLiveTitle(first) || '點一下回列表看直播')
+      : names.join('、');
+    const notification = new Notification(title, { body: body, tag: 'soop2-fav-live' });
+    notification.onclick = () => {
+      window.focus();
+      notification.close();
+      showPage('list');
+      selectStreamer(first.cardKey);
+    };
+  } catch (e) { /* 通知失敗不影響站內 toast */ }
+}
+/* 每次完整載入（三平台都回來）後呼叫：第一次只建基準不通知，
+ * 之後收藏主播未直播→直播才通知；新出現的主播不通知。 */
+function checkFavoriteLiveTransitions() {
+  const now = Date.now();
+  const wentLive = [];
+  streamers.forEach(item => {
+    const live = isItemLive(item);
+    const prev = favPrevLiveState[item.cardKey];
+    if (favLiveBaselineReady && prev === false && live && isFavorite(item)) {
+      if (now - (favLastNotifiedAt[item.cardKey] || 0) > 10 * 60 * 1000) {
+        favLastNotifiedAt[item.cardKey] = now;
+        wentLive.push(item);
+      }
+    }
+    favPrevLiveState[item.cardKey] = live;
+  });
+  favLiveBaselineReady = true;
+  notifyFavoritesWentLive(wentLive);
+}
 
 /* ============================================================
  * localStorage 快取（stale-while-revalidate）
@@ -2213,6 +2491,7 @@ document.addEventListener('DOMContentLoaded', () => {
   activateTab(INITIAL_PAGE);
   showPage(INITIAL_PAGE);
   refreshIgUnreadBadge();
+  updateFavoriteUi();
 });
 
 function isApiConfigured() {
@@ -2482,6 +2761,7 @@ async function loadStreamers(forceRefresh = false, isPoll = false) {
     /* 輪詢時三平台都回來才套用一次（上方各平台完成時不先套用），
      * 一次輪詢最多重建一次卡片；首次載入仍是誰先回來誰先顯示。 */
     if (isPoll && anySuccess) applyPlatformData();
+    if (anySuccess) checkFavoriteLiveTransitions();
     if (!anySuccess) {
       const firstError = results.find(r => r.status === 'rejected');
       throw firstError ? firstError.reason : new Error('取得主播資料失敗');
@@ -2908,6 +3188,7 @@ function matchesListFilter(item) {
   if (listFilter === 'soop' && item.platform !== 'soop') return false;
   if (listFilter === 'twitch' && item.platform !== 'twitch') return false;
   if (listFilter === 'panda' && item.platform !== 'panda') return false;
+  if (listFilter === 'favorites' && !isFavorite(item)) return false;
   if (listQuery) {
     const haystack = [
       streamerNickname(item),
@@ -2991,10 +3272,21 @@ function renderCards(animate = true) {
     return;
   }
 
-  const visible = streamers.filter(matchesListFilter);
+  const visible = streamers.filter(matchesListFilter)
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => {
+      const rank = x => (isItemLive(x.item) ? (isFavorite(x.item) ? 0 : 1) : 2);
+      return (rank(a) - rank(b)) || (a.index - b.index);
+    })
+    .map(x => x.item);
 
   if (!visible.length) {
-    cardList.innerHTML = `
+    cardList.innerHTML = listFilter === 'favorites' && !listQuery ? `
+      <div class="empty-state">
+        <div class="empty-title">還沒有收藏主播</div>
+        <div class="empty-body">點卡片右上角的星星收藏喜歡的主播，直播中會排在前面，開台也會提醒你。</div>
+        <button type="button" class="btn-ghost btn-sm mt-5" onclick="clearListFilters()">看全部主播</button>
+      </div>` : `
       <div class="empty-state">
         <div class="empty-title">找不到符合的主播</div>
         <div class="empty-body">換個關鍵字，或清除搜尋與篩選條件再看看。</div>
@@ -3047,6 +3339,15 @@ function renderCards(animate = true) {
                onerror="handleCoverError(this)">
           <div class="card-top">
             ${statusPill}
+            <button type="button" class="fav-star ${isFavorite(item) ? 'is-fav' : ''}"
+              data-fav-key="${escapeAttr(item.cardKey)}"
+              aria-pressed="${isFavorite(item) ? 'true' : 'false'}"
+              aria-label="${isFavorite(item) ? '取消收藏' : '收藏'} ${escapeAttr(nickname)}"
+              title="${isFavorite(item) ? '取消收藏' : '收藏'}"
+              onclick="toggleFavorite('${escapeAttr(item.cardKey)}', this, event)"
+              onkeydown="event.stopPropagation()">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.8 6 21l1.3-6.7-5-4.7 6.8-.8z"/></svg>
+            </button>
           </div>
           ${isLive ? `<span class="viewer-overlay">${viewer.toLocaleString()} 人觀看</span>` : ''}
         </div>
