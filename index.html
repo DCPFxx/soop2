@@ -6,6 +6,8 @@
 <title>SOOP 主播列表</title>
 
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -1443,6 +1445,65 @@ let adminBusy = false;
 let listQuery = '';
 let listFilter = 'all';
 
+/* ============================================================
+ * localStorage 快取（stale-while-revalidate）
+ * GAS 冷啟動要數秒；開頁先用上次資料立即渲染，背景再向 GAS
+ * 更新，資料有變才無閃爍替換。快取只存公開列表/IG 貼文，
+ * 不存管理密碼或任何憑證；版本不符或超過 7 天直接丟棄。
+ * ============================================================ */
+const CACHE_KEY = 'soop2-cache-v1';
+const CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+let igRawPosts = null;
+let renderedStreamersSig = '';
+let renderedIgSig = '';
+
+function readSiteCache() {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const cache = JSON.parse(raw);
+    if (!cache || cache.v !== 1 || !Array.isArray(cache.streamers) ||
+        !cache.streamers.length ||
+        Date.now() - (Number(cache.savedAt) || 0) > CACHE_MAX_AGE_MS) {
+      localStorage.removeItem(CACHE_KEY);
+      return null;
+    }
+    return cache;
+  } catch (e) { return null; }
+}
+
+function writeSiteCache(lastCheckedText) {
+  if (!streamers.length) return;
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({
+      v: 1,
+      savedAt: Date.now(),
+      streamers: streamers,
+      igPosts: Array.isArray(igRawPosts) ? igRawPosts : null,
+      lastCheckedText: lastCheckedText ||
+        (document.getElementById('lastChecked') || {}).textContent || ''
+    }));
+  } catch (e) { /* 配額不足等：快取只是加速，失敗不影響功能 */ }
+}
+
+function hydrateFromCache() {
+  const cache = readSiteCache();
+  if (!cache) return false;
+  streamers = cache.streamers;
+  renderedStreamersSig = JSON.stringify(streamers);
+  if (Array.isArray(cache.igPosts) && cache.igPosts.length) {
+    igRawPosts = cache.igPosts;
+    renderedIgSig = JSON.stringify(igRawPosts);
+    igIndex = buildIgIndex(igRawPosts);
+    igIndexLoaded = true;
+  }
+  const el = document.getElementById('lastChecked');
+  if (el && cache.lastCheckedText) el.textContent = cache.lastCheckedText;
+  renderCards(false);
+  updateLiveStats();
+  return true;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   activateTab(INITIAL_PAGE);
   showPage(INITIAL_PAGE);
@@ -1562,7 +1623,9 @@ async function loadStreamers(forceRefresh = false) {
 
   if (!cardList) return;
 
-  loading.classList.remove('hidden');
+  // 先用快取立即渲染（骨架屏只給首次造訪），背景再更新。
+  const hadCache = !forceRefresh && !streamers.length && hydrateFromCache();
+  if (!hadCache && !streamers.length) loading.classList.remove('hidden');
   btn.disabled = true;
 
   if (forceRefresh) {
@@ -1570,6 +1633,8 @@ async function loadStreamers(forceRefresh = false) {
     closeDetail();
     igIndexPromise = null;
   }
+  // IG 貼文與三平台狀態平行抓，不等列表渲染完才開始。
+  ensureIgIndex();
 
   try {
     if (forceRefresh) {
@@ -1666,10 +1731,21 @@ async function loadStreamers(forceRefresh = false) {
 
     document.getElementById('lastChecked').textContent = lastCheckedText;
 
-    renderCards();
+    // 資料沒變就不重渲染，避免快取畫面閃爍、圖片重載。
+    const sig = JSON.stringify(streamers);
+    if (sig !== renderedStreamersSig) {
+      renderedStreamersSig = sig;
+      renderCards(!hadCache);
+    }
     updateLiveStats();
-    ensureIgIndex();
+    writeSiteCache(lastCheckedText);
   } catch (error) {
+    if (hadCache || streamers.length) {
+      // 背景更新失敗：保留快取畫面，只在更新時間旁註記。
+      const el = document.getElementById('lastChecked');
+      if (el) el.textContent += '（更新失敗，顯示上次資料）';
+      return;
+    }
     cardList.innerHTML = `
       <div class="error-state">
         <div class="font-bold mb-2 t-ink">無法取得主播資料</div>
@@ -1948,9 +2024,15 @@ function ensureIgIndex() {
   igIndexPromise = callServer('getInstagramPosts', 100, false)
     .then(response => {
       if (response && response.success !== false && Array.isArray(response.data)) {
-        igIndex = buildIgIndex(response.data);
-        igIndexLoaded = true;
-        refreshFeaturedSurfaces();
+        const sig = JSON.stringify(response.data);
+        igRawPosts = response.data;
+        if (sig !== renderedIgSig) {
+          renderedIgSig = sig;
+          igIndex = buildIgIndex(response.data);
+          igIndexLoaded = true;
+          refreshFeaturedSurfaces();
+        }
+        writeSiteCache();
       }
       return igIndex;
     })
@@ -2126,7 +2208,7 @@ function renderAvatar(item, variant) {
   const candidates = getAvatarCandidates(item);
   const initial = escapeHtml(avatarInitial(item));
   const img = candidates.length
-    ? `<img src="${escapeAttr(candidates[0])}" alt="" loading="lazy"
+    ? `<img src="${escapeAttr(candidates[0])}" alt="" loading="lazy" decoding="async"
            data-card-key="${escapeAttr(item.cardKey)}" data-avatar-index="0"
            onerror="handleAvatarError(this)">`
     : '';
@@ -2209,7 +2291,8 @@ function renderCards(animate = true) {
 
         <div class="cover">
           <img src="${escapeAttr(cover.url)}" alt="${escapeAttr(nickname)}"
-               loading="lazy" data-card-key="${escapeAttr(item.cardKey)}" data-fallback-index="0"
+               loading="${index < 8 ? 'eager' : 'lazy'}"${index < 8 ? ' fetchpriority="high"' : ''} decoding="async"
+               data-card-key="${escapeAttr(item.cardKey)}" data-fallback-index="0"
                onerror="handleCoverError(this)">
           <div class="card-top">
             ${statusPill}
@@ -2325,6 +2408,17 @@ async function loadGallery(forceRefresh = false) {
     return;
   }
 
+  // 已有資料（快取或列表已載入）先立即畫圖片牆，背景更新完再重畫，不等 GAS。
+  if (!forceRefresh && (streamers.length || hydrateFromCache())) {
+    galleryLoaded = true;
+    renderGallery();
+    loadStreamers(false).then(() => {
+      listLoaded = true;
+      renderGallery();
+    });
+    return;
+  }
+
   loading.classList.remove('hidden');
   if (btn) btn.disabled = true;
 
@@ -2391,7 +2485,8 @@ function renderGallery() {
            data-published-at="${time || ''}"
            aria-label="放大 ${escapeAttr(nickname)} 的${isVideo ? '影片縮圖' : '精選圖片'}"
            onclick="openGalleryLightbox(${index})">
-        <img src="${escapeAttr(image.url)}" alt="${escapeAttr(nickname)}" loading="lazy"
+        <img src="${escapeAttr(image.url)}" alt="${escapeAttr(nickname)}"
+             loading="${index < 12 ? 'eager' : 'lazy'}"${index < 12 ? ' fetchpriority="high"' : ''} decoding="async"
              onerror="this.closest('.gallery-thumb').style.display='none';">
         ${isVideo ? '<span class="gallery-play-badge material-symbols-outlined" aria-hidden="true">play_arrow</span>' : ''}
         <span class="gallery-meta">
