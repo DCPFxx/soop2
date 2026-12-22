@@ -1113,7 +1113,7 @@ html::after {
 .filter-chip.is-active:hover { background: var(--y2k-sky); }
 
 /* 主播卡：白色視窗卡＋像素硬陰影
-   tilt 黑實線修復（第五輪）：使用者要求靜止有硬陰影、滑上去淡開。
+   tilt 黑實線修復（第六輪 Firefox）：使用者要求靜止有硬陰影、滑上去淡開。
    黑線本體是硬陰影色塊 offset 後露出的側邊直線段（左上/左下/
    右下箭頭處），tilt 錯開時更明顯。解法：靜止 ::after 為實心
    硬陰影（5px offset、無模糊）；:hover 一觸發（早於 tilt 動畫）
@@ -1132,28 +1132,28 @@ html::after {
   transition: transform .25s ease;
 }
 .streamer-card::before {
-  content: ""; position: absolute; inset: -2px; z-index: -1;
+  content: ""; position: absolute; inset: -3px; z-index: -1;
   background: var(--surface);
   border: 2px solid var(--y2k-ink);
-  border-radius: 16px;
+  border-radius: 17px;
+  outline: 1px solid transparent;
   transition: border-color .3s ease .35s, box-shadow .3s ease .35s;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
 .streamer-card:hover::before, .streamer-card.tilting::before {
-  border-color: rgba(55, 36, 94, .28);
-  transition: border-color .07s linear, box-shadow .07s linear;
+  border-color: transparent;
+  transition: border-color .07s linear;
 }
 /* 靜止：實心硬陰影 */
 .streamer-card::after {
   content: ""; position: absolute; inset: -2px; z-index: -2;
   background: rgba(55, 36, 94, .85);
   border-radius: 16px;
-  filter: blur(0);
   opacity: 1;
+  visibility: visible;
   transform: translate(5px, 5px);
-  transition: opacity .3s ease .35s, filter .3s ease .35s,
-    transform .3s ease .35s;
+  transition: opacity .3s ease .35s, visibility 0s linear .35s;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   pointer-events: none;
@@ -1161,18 +1161,18 @@ html::after {
 /* hover/tilt：立即淡開（無延遲、70ms），不給直邊露出的機會 */
 .streamer-card:hover::after, .streamer-card.tilting::after {
   opacity: 0;
-  filter: blur(18px);
-  transform: translate(0, 16px) scale(.96);
-  transition: opacity .07s linear, filter .07s linear, transform .07s linear;
+  visibility: hidden;
+  transition: opacity .07s linear, visibility 0s linear .07s;
 }
 .streamer-card .cover {
   border: 2px solid var(--y2k-ink); border-radius: 12px;
+  outline: 1px solid transparent;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   transition: border-color .3s ease .35s;
 }
 .streamer-card:hover .cover, .streamer-card.tilting .cover {
-  border-color: rgba(55, 36, 94, .35);
+  border-color: transparent;
   transform: none; box-shadow: none;
   transition: border-color .07s linear;
 }
@@ -1194,7 +1194,7 @@ html::after {
 .streamer-card:hover.selected::before,
 .streamer-card.tilting:focus-visible::before,
 .streamer-card.tilting.selected::before {
-  border-color: rgba(229, 68, 155, .45);
+  border-color: transparent;
   box-shadow: inset 0 0 0 2px rgba(229, 68, 155, .35);
 }
 .streamer-card.selected .cover { box-shadow: none; }
@@ -1960,7 +1960,7 @@ html::after {
 .filter-chip.is-active:hover { background: var(--y2k-sky); }
 
 /* 主播卡：白色視窗卡＋像素硬陰影
-   tilt 黑實線修復（第五輪）：使用者要求靜止有硬陰影、滑上去淡開。
+   tilt 黑實線修復（第六輪 Firefox）：使用者要求靜止有硬陰影、滑上去淡開。
    黑線本體是硬陰影色塊 offset 後露出的側邊直線段（左上/左下/
    右下箭頭處），tilt 錯開時更明顯。解法：靜止 ::after 為實心
    硬陰影（5px offset、無模糊）；:hover 一觸發（早於 tilt 動畫）
@@ -1979,28 +1979,28 @@ html::after {
   transition: transform .25s ease;
 }
 .streamer-card::before {
-  content: ""; position: absolute; inset: -2px; z-index: -1;
+  content: ""; position: absolute; inset: -3px; z-index: -1;
   background: var(--surface);
   border: 2px solid var(--y2k-ink);
-  border-radius: 16px;
+  border-radius: 17px;
+  outline: 1px solid transparent;
   transition: border-color .3s ease .35s, box-shadow .3s ease .35s;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
 .streamer-card:hover::before, .streamer-card.tilting::before {
-  border-color: rgba(55, 36, 94, .28);
-  transition: border-color .07s linear, box-shadow .07s linear;
+  border-color: transparent;
+  transition: border-color .07s linear;
 }
 /* 靜止：實心硬陰影 */
 .streamer-card::after {
   content: ""; position: absolute; inset: -2px; z-index: -2;
   background: rgba(55, 36, 94, .85);
   border-radius: 16px;
-  filter: blur(0);
   opacity: 1;
+  visibility: visible;
   transform: translate(5px, 5px);
-  transition: opacity .3s ease .35s, filter .3s ease .35s,
-    transform .3s ease .35s;
+  transition: opacity .3s ease .35s, visibility 0s linear .35s;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   pointer-events: none;
@@ -2008,18 +2008,18 @@ html::after {
 /* hover/tilt：立即淡開（無延遲、70ms），不給直邊露出的機會 */
 .streamer-card:hover::after, .streamer-card.tilting::after {
   opacity: 0;
-  filter: blur(18px);
-  transform: translate(0, 16px) scale(.96);
-  transition: opacity .07s linear, filter .07s linear, transform .07s linear;
+  visibility: hidden;
+  transition: opacity .07s linear, visibility 0s linear .07s;
 }
 .streamer-card .cover {
   border: 2px solid var(--y2k-ink); border-radius: 12px;
+  outline: 1px solid transparent;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   transition: border-color .3s ease .35s;
 }
 .streamer-card:hover .cover, .streamer-card.tilting .cover {
-  border-color: rgba(55, 36, 94, .35);
+  border-color: transparent;
   transform: none; box-shadow: none;
   transition: border-color .07s linear;
 }
@@ -2041,7 +2041,7 @@ html::after {
 .streamer-card:hover.selected::before,
 .streamer-card.tilting:focus-visible::before,
 .streamer-card.tilting.selected::before {
-  border-color: rgba(229, 68, 155, .45);
+  border-color: transparent;
   box-shadow: inset 0 0 0 2px rgba(229, 68, 155, .35);
 }
 .streamer-card.selected .cover { box-shadow: none; }
@@ -3641,7 +3641,7 @@ function setupCardBobbleHover() {
     card.classList.add('tilting');
     card.style.transition = MOVE_TRANSITION;
     card.style.transform =
-      `perspective(800px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale(${HOVER_SCALE}) translateY(-4px)`;
+      `perspective(800px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale(${HOVER_SCALE}) translateY(-4px) translateZ(0)`;
   }
 
   function resetTilt(card) {
