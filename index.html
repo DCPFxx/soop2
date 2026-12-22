@@ -1450,11 +1450,21 @@ input.input-field:focus, textarea.input-field:focus {
 .pixel-statusbar .sq:nth-child(3) { background: var(--y2k-yellow); }
 .pixel-statusbar .sq:nth-child(4) { background: var(--y2k-pink); }
 /* 精選圖片輪播：圖片與箭頭圓角。牆 overflow visible，避免主圖
-   放大後上下被牆裁成直角；橫向溢出由 pixel-body 裁切。 */
+   放大後上下被牆裁成直角；橫向溢出由 pixel-body 裁切。
+   Firefox 白色實線接縫修復：clip-path＋3D transform 在 Firefox
+   合成時會透出粉白底色成橫線，改用 overflow+圓角裁切、底色
+   改墨色、圖片獨立合成層，接縫即使出現也不會是白線。 */
 .pixel-body { overflow-x: hidden; }
 .carousel-wall { overflow: visible; }
-.carousel-item { border: 2px solid var(--y2k-ink); border-radius: 16px; clip-path: inset(0 round 16px); }
-.carousel-item img { border-radius: 14px; }
+.carousel-item {
+  border: 2px solid var(--y2k-ink); border-radius: 16px;
+  background: var(--y2k-ink); backface-visibility: hidden;
+  will-change: transform;
+}
+.carousel-item img {
+  border-radius: 0; transform: translateZ(0);
+  backface-visibility: hidden;
+}
 .carousel-nav {
   border-radius: 999px;
   border: 2px solid rgba(55,36,94,.55);
