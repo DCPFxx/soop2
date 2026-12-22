@@ -2039,7 +2039,7 @@ input.input-field:focus, textarea.input-field:focus {
   function paintCursor() {
     cursorRaf = 0;
     cursorImg.style.transform =
-      'translate3d(' + (cursorX - 10) + 'px,' + (cursorY - 8) + 'px,0)';
+      'translate3d(' + (cursorX - 1) + 'px,' + (cursorY - 1) + 'px,0)' /* 貓圖左上箭頭尖端即點擊點 */;
   }
 
   function showCursor() {
