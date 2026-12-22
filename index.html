@@ -5520,8 +5520,6 @@ function showToast(message, type = 'success') {
 
 <!-- CULT-UI / ANIMATE-UI inspired preview interactions (original implementation) -->
 <style>
-/* 1. Scroll progress pixel bar (Animate UI Scroll Progress) */
-#cult-progress{position:fixed;top:0;left:0;height:4px;width:0;z-index:9999;background:repeating-linear-gradient(90deg,#ff8fc7 0 10px,#b79cff 10px 20px,#8fd8ff 20px 30px);pointer-events:none}
 /* 2. Button shine sweep (Cult Bg Animate / Border Beam spirit) */
 .main-nav .tab-btn{position:relative;overflow:hidden;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
 .main-nav .tab-btn::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.75) 50%,transparent 70%);transform:translateX(-120%);pointer-events:none}
@@ -5535,13 +5533,9 @@ function showToast(message, type = 'success') {
 .cult-star{position:fixed;z-index:9998;pointer-events:none;font-size:14px;line-height:1;will-change:transform,opacity}
 @media (prefers-reduced-motion:reduce){.announce-text{animation:none}.main-nav .tab-btn::after{display:none}}
 </style>
-<div id="cult-progress"></div>
 <script>
 (function(){
  var fine=matchMedia('(pointer:fine)').matches, reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
- /* scroll progress */
- var bar=document.getElementById('cult-progress'), ticking=false;
- addEventListener('scroll',function(){if(ticking)return;ticking=true;requestAnimationFrame(function(){var h=document.documentElement;bar.style.width=(h.scrollTop/Math.max(1,h.scrollHeight-innerHeight)*100)+'%';ticking=false})},{passive:true});
  if(!fine||reduced)return;
  /* magnetic nav buttons (Animate Magnetic) */
  document.querySelectorAll('.main-nav .tab-btn').forEach(function(b){
