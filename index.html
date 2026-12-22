@@ -2299,17 +2299,40 @@ function checkFavoriteLiveTransitions() {
 const CACHE_KEY = 'soop2-cache-v1';
 const CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 let igRawPosts = null;
-/* IG caption 繁中譯文字典（postId -> 譯文），由監控翻譯後更新
- * ig-translations.json；前端只讀顯示，不用機器翻譯 API。 */
+/* IG caption 繁中譯文字典（postId -> 譯文），由監控翻譯後推送到
+ * GAS「IG翻譯」分頁；前端合併靜態 ig-translations.json（備援）
+ * 與 GAS 字典（優先），GAS 字典另存 localStorage 快取先渲染、
+ * 背景更新；不用機器翻譯 API。 */
+const IG_GAS_CACHE_KEY = 'soop2-ig-gas-zh-v1';
 let igTranslations = {};
+try {
+  const cachedIgZh = JSON.parse(localStorage.getItem(IG_GAS_CACHE_KEY) || '{}');
+  if (cachedIgZh && typeof cachedIgZh === 'object') igTranslations = cachedIgZh;
+} catch (e) {}
 let igTranslationsPromise = null;
 function ensureIgTranslations() {
   if (igTranslationsPromise) return igTranslationsPromise;
-  igTranslationsPromise = fetch('ig-translations.json', { cache: 'no-cache' })
+  const staticPromise = fetch('ig-translations.json', { cache: 'no-cache' })
     .then(r => r.ok ? r.json() : {})
-    .then(data => {
-      igTranslations = (data && typeof data === 'object') ? data : {};
-      if (igPosts.length) renderInstagramFeed();
+    .catch(() => ({}));
+  const gasPromise = (typeof GAS_API_URL !== 'undefined' && GAS_API_URL &&
+      GAS_API_URL.indexOf('PASTE_YOUR_GAS_WEB_APP_URL_HERE') === -1)
+    ? fetch(GAS_API_URL + '?action=getIgTranslations')
+        .then(r => r.ok ? r.json() : {})
+        .then(data => (data && typeof data === 'object' && !data.error) ? data : {})
+        .catch(() => ({}))
+    : Promise.resolve({});
+  igTranslationsPromise = Promise.all([staticPromise, gasPromise])
+    .then(([staticDict, gasDict]) => {
+      const merged = Object.assign({}, igTranslations,
+        (staticDict && typeof staticDict === 'object') ? staticDict : {},
+        (gasDict && typeof gasDict === 'object') ? gasDict : {});
+      const changed = JSON.stringify(merged) !== JSON.stringify(igTranslations);
+      igTranslations = merged;
+      if (gasDict && Object.keys(gasDict).length) {
+        try { localStorage.setItem(IG_GAS_CACHE_KEY, JSON.stringify(gasDict)); } catch (e) {}
+      }
+      if (changed && igPosts.length) renderInstagramFeed();
       return igTranslations;
     })
     .catch(() => igTranslations);
