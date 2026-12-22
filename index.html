@@ -1057,17 +1057,38 @@ body::after {
 .filter-chip.is-active { background: var(--y2k-sky); color: var(--y2k-ink); }
 .filter-chip.is-active:hover { background: var(--y2k-sky); }
 
-/* 主播卡：白色視窗卡＋像素硬陰影 */
+/* 主播卡：白色視窗卡＋像素硬陰影
+   tilt 割裂感修復：整張卡必須是單一合成平面一起傾斜。
+   原本 preserve-3d + 封面 hover 獨立 translateY(-2px)（transition 與卡片 tilt 不同步）
+   會讓封面與卡框分層錯動；硬陰影固定 5px 在傾斜時也像與卡身分離。
+   修法：flat 平面、封面不再獨立位移、陰影隨上浮平滑加深加大、
+   backface 隱藏避免邊緣鋸齒/露白。 */
 .streamer-card {
   background: var(--surface);
   border: 2px solid var(--y2k-ink);
   border-radius: 16px;
   padding: 10px 10px 12px;
   box-shadow: var(--y2k-hard);
+  transform-style: flat;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition: transform .25s ease, box-shadow .25s ease;
 }
-.streamer-card .cover { border: 2px solid var(--y2k-ink); border-radius: 12px; }
-.streamer-card:hover .cover { box-shadow: none; }
-.streamer-card.tilting .cover { box-shadow: none; }
+.streamer-card.tilting {
+  box-shadow: 9px 12px 0 rgba(55, 36, 94, .8);
+}
+.streamer-card .cover {
+  border: 2px solid var(--y2k-ink); border-radius: 12px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition: box-shadow .25s ease;
+}
+.streamer-card:hover .cover { transform: none; box-shadow: none; }
+.streamer-card.tilting .cover { transform: none; box-shadow: none; }
+.streamer-card .cover > img {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
 .streamer-card:hover .card-title { color: var(--accent-strong); }
 .streamer-card.is-offline .cover > img { filter: saturate(.55) brightness(.92); }
 .streamer-card.is-offline:hover .cover > img { filter: saturate(.9) brightness(1); }
