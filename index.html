@@ -1173,17 +1173,17 @@ html::after {
   0%, 100% {
     transform: scale(1) translateZ(0);
     background-color: #E91916;
-    box-shadow: 0 0 4px rgba(233, 25, 22, .45), 0 0 10px rgba(233, 25, 22, .22);
+    box-shadow: 0 0 0 1px #E91916, 0 0 4px rgba(233, 25, 22, .45), 0 0 10px rgba(233, 25, 22, .22);
   }
   25%, 75% {
     transform: scale(1.08) translateZ(0);
     background-color: #F5271F;
-    box-shadow: 0 0 10px rgba(233, 25, 22, .68), 0 0 22px rgba(255, 80, 120, .38);
+    box-shadow: 0 0 0 1px #F5271F, 0 0 10px rgba(233, 25, 22, .68), 0 0 22px rgba(255, 80, 120, .38);
   }
   50% {
     transform: scale(1.16) translateZ(0);
     background-color: #FF3830;
-    box-shadow: 0 0 16px rgba(233, 25, 22, .9), 0 0 36px rgba(255, 80, 120, .55);
+    box-shadow: 0 0 0 1px #FF3830, 0 0 16px rgba(233, 25, 22, .9), 0 0 36px rgba(255, 80, 120, .55);
   }
 }
 .streamer-card.is-live::after {
@@ -1213,7 +1213,6 @@ html::after {
   will-change: transform;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  outline: 1px solid transparent;
   animation: y2k-live-pulse 1.9s cubic-bezier(.37, 0, .63, 1) infinite;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1253,7 +1252,9 @@ html::after {
   box-shadow: inset 0 0 0 2px rgba(229, 68, 155, .35);
 }
 .streamer-card.selected .cover { box-shadow: none; }
-.live-pill { border: 2px solid var(--y2k-ink); border-radius: 999px; }
+/* LIVE 標不加墨邊：Firefox scale 呼吸時邊框抗鋸齒會在淺色封面泛白邊，
+   改無邊框＋紅色 ring 光暈，邊緣全程紅色系。 */
+.live-pill { border: none; border-radius: 999px; padding: 5px 9px; background-clip: padding-box; }
 .offline-pill { background: rgba(255,251,255,.92); color: var(--muted); border: 2px solid var(--y2k-ink); border-radius: 999px; }
 .viewer-overlay { background: rgba(55,36,94,.82); border-radius: 999px; }
 .avatar-wrap { border: 2px solid var(--y2k-ink); }
@@ -1526,7 +1527,6 @@ input.input-field:focus, textarea.input-field:focus {
       <div class="pixel-titlebar">
         <span class="pixel-title-icon" aria-hidden="true"></span>
         <h2 id="detailTitle">主播</h2>
-        <span id="detailLiveDot" class="hidden w-2.5 h-2.5 rounded-full bg-[var(--live)] animate-breathe" aria-hidden="true"></span>
         <button type="button" class="pixel-close" id="detailCloseBtn" onclick="closeDetail()" aria-label="關閉詳細資訊">
           <span class="pixel-x" aria-hidden="true"></span>
         </button>
@@ -2013,6 +2013,27 @@ function ensureIgTranslations() {
     })
     .catch(() => igTranslations);
   return igTranslationsPromise;
+}
+/* 直播標題繁中譯文字典（原文標題 -> 譯文），由 Muse 本人翻譯後更新
+ * live-title-translations.json；不用機器翻譯 API。直播標題隨開台更換，
+ * 字典沒有的新標題先顯示原文，待補翻後更新字典。 */
+let liveTitleTranslations = {};
+let liveTitleTranslationsPromise = null;
+function ensureLiveTitleTranslations() {
+  if (liveTitleTranslationsPromise) return liveTitleTranslationsPromise;
+  liveTitleTranslationsPromise = fetch('live-title-translations.json', { cache: 'no-cache' })
+    .then(r => r.ok ? r.json() : {})
+    .then(data => {
+      liveTitleTranslations = (data && typeof data === 'object') ? data : {};
+      if (streamers.length) renderCards(false);
+      return liveTitleTranslations;
+    })
+    .catch(() => liveTitleTranslations);
+  return liveTitleTranslationsPromise;
+}
+function liveTitleZh(title) {
+  if (!title) return '';
+  return liveTitleTranslations[String(title).trim()] || '';
 }
 function captionZhFor(post) {
   const id = String((post && (post.id || post.postId)) || '');
@@ -2595,6 +2616,7 @@ let igIndexPromise = null;
  */
 function ensureIgIndex() {
   ensureIgTranslations();
+  ensureLiveTitleTranslations();
   if (igIndexPromise) return igIndexPromise;
   igIndexPromise = callServer('getInstagramPosts', 100, false)
     .then(response => {
@@ -2847,7 +2869,8 @@ function renderCards(animate = true) {
       : item.platform === 'panda' ? 'PandaLive'
       : (getTwitchLogin(item) ? 'SOOP · Twitch' : 'SOOP');
     const liveTitle = isLive ? itemLiveTitle(item) : '';
-    const cardTitle = liveTitle || nickname;
+    const liveTitleZhText = liveTitleZh(liveTitle);
+    const cardTitle = liveTitleZhText || liveTitle || nickname;
     const metaLine = isLive
       ? escapeHtml(nickname) + ' · ' + platformLabel +
         ' · <span class="viewer-count">' + viewer.toLocaleString() + ' 人觀看</span>' +
@@ -2877,7 +2900,7 @@ function renderCards(animate = true) {
         <div class="card-info">
           ${renderAvatar(item, 'card')}
           <div class="card-text">
-            <h3 class="card-title">${escapeHtml(cardTitle)}</h3>
+            <h3 class="card-title"${liveTitleZhText ? ` title="${escapeAttr(liveTitle)}"` : ''}>${escapeHtml(cardTitle)}</h3>
             <div class="card-meta">${metaLine}</div>
           </div>
         </div>
@@ -3183,6 +3206,7 @@ let igPosts = [];
 
 async function loadInstagramFeed(forceRefresh = false) {
   ensureIgTranslations();
+  ensureLiveTitleTranslations();
   const loading = document.getElementById('igLoading');
   const container = document.getElementById('igFeedContainer');
   const btn = document.getElementById('igRefreshBtn');
@@ -3454,9 +3478,6 @@ function selectStreamer(id) {
   const dualPlatform = !!twitchStatus;
   const anyLive = isItemLive(item);
 
-  const dot = document.getElementById('detailLiveDot');
-  dot.classList.toggle('hidden', !anyLive);
-
   const detailStatus = document.getElementById('detailStatus');
 
   if (anyLive) {
@@ -3471,7 +3492,7 @@ function selectStreamer(id) {
         </div>
         ${itemLiveTitle(item) ? `
           <div class="detail-status-title" title="${escapeAttr(itemLiveTitle(item))}">
-            ${escapeHtml(itemLiveTitle(item))}
+            ${escapeHtml(liveTitleZh(itemLiveTitle(item)) || itemLiveTitle(item))}
           </div>` : ''}
       </div>`;
   } else {
