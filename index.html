@@ -2298,17 +2298,37 @@ function showPage(name) {
   }
 }
 
-async function loadStreamers(forceRefresh = false) {
+let loadStreamersInFlight = false;
+let liveStatusPollTimer = null;
+/* 直播狀態自動更新：後端 CacheService 快取 30 秒，前端每 45 秒
+ * 輪詢一次（分頁隱藏時暫停、回到前景立即更新），開台/下台不用
+ * 手動重新整理就會反映到列表排序、流光與 LIVE 標。輪詢走一般
+ * 查詢吃後端快取，不清快取、不打爆平台 API。 */
+function startLiveStatusPolling() {
+  if (liveStatusPollTimer) return;
+  liveStatusPollTimer = setInterval(() => {
+    if (document.hidden || loadStreamersInFlight) return;
+    loadStreamers(false, true);
+  }, 45000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && listLoaded && !loadStreamersInFlight) {
+      loadStreamers(false, true);
+    }
+  });
+}
+
+async function loadStreamers(forceRefresh = false, isPoll = false) {
   const loading = document.getElementById('loading');
   const cardList = document.getElementById('cardList');
   const btn = document.getElementById('refreshBtn');
 
-  if (!cardList) return;
+  if (!cardList || loadStreamersInFlight) return;
+  loadStreamersInFlight = true;
 
   // 先用快取立即渲染（骨架屏只給首次造訪），背景再更新。
   const hadCache = !forceRefresh && !streamers.length && hydrateFromCache();
   if (!hadCache && !streamers.length) loading.classList.remove('hidden');
-  btn.disabled = true;
+  if (!isPoll) btn.disabled = true;
 
   if (forceRefresh) {
     currentSelectedId = null;
@@ -2317,6 +2337,55 @@ async function loadStreamers(forceRefresh = false) {
   }
   // IG 貼文與三平台狀態平行抓，不等列表渲染完才開始。
   ensureIgIndex();
+  startLiveStatusPolling();
+
+  /* 三平台各自回來就先更新哪個平台，不等最慢的那個：
+   * 先前 Promise.all 要等三邊全到（實測最慢約 5 秒）才渲染，
+   * 現在最快的平台（約 2 秒）回來就先反映狀態。 */
+  const platformLists = { soop: null, twitch: null, panda: null };
+  const platformErrors = { twitch: '', panda: '' };
+  let checkedAt = null;
+  let anySuccess = false;
+
+  function applyPlatformData() {
+    const lists = ['soop', 'twitch', 'panda']
+      .map(k => platformLists[k])
+      .filter(Array.isArray);
+    if (!lists.length) return;
+    // 還沒回來的平台先沿用舊資料，避免卡片先消失再出現。
+    const pendingPlatforms = ['soop', 'twitch', 'panda']
+      .filter(k => platformLists[k] === null);
+    const kept = streamers.filter(item => pendingPlatforms.includes(item.platform));
+    streamers = lists.flat().concat(kept).sort((a, b) => {
+      const aLive = isItemLive(a) ? 1 : 0;
+      const bLive = isItemLive(b) ? 1 : 0;
+      if (aLive !== bLive) return bLive - aLive;
+      if (aLive) {
+        const aViewer = itemViewerCount(a);
+        const bViewer = itemViewerCount(b);
+        if (aViewer !== bViewer) return bViewer - aViewer;
+      }
+      return (Number(a.order) || 0) - (Number(b.order) || 0);
+    });
+
+    let lastCheckedText = '最後更新：' +
+      (checkedAt || new Date()).toLocaleString('zh-TW');
+    if (platformErrors.twitch) {
+      lastCheckedText += '（Twitch 資料取得失敗：' + platformErrors.twitch + '）';
+    }
+    if (platformErrors.panda) {
+      lastCheckedText += '（PandaLive 資料取得失敗：' + platformErrors.panda + '）';
+    }
+    document.getElementById('lastChecked').textContent = lastCheckedText;
+
+    const sig = JSON.stringify(streamers);
+    if (sig !== renderedStreamersSig) {
+      renderedStreamersSig = sig;
+      renderCards(!hadCache && !isPoll);
+    }
+    updateLiveStats();
+    writeSiteCache(lastCheckedText);
+  }
 
   try {
     if (forceRefresh) {
@@ -2327,105 +2396,71 @@ async function loadStreamers(forceRefresh = false) {
       ]);
     }
 
-    const [soopResponse, twitchResponse, pandaResponse] = await Promise.all([
-      callServer('getAllSoopStatus'),
-      callServer('getAllTwitchStatus'),
-      // PandaLive 查詢失敗（例如後端尚未部署新版）不拖垮整個列表。
-      callServer('getAllPandaStatus').catch(error => ({
-        success: false,
-        error: error && error.message ? error.message : String(error)
-      }))
-    ]);
-
-    if (!soopResponse || soopResponse.success === false) {
-      throw new Error(
-        soopResponse && soopResponse.error ? soopResponse.error : '取得 SOOP 資料失敗'
-      );
-    }
-
-    const soopList = (Array.isArray(soopResponse.data) ? soopResponse.data : [])
-      .map(item => Object.assign({}, item, {
-        platform: 'soop',
-        cardKey: 'soop:' + item.content
-      }));
-
-    // Twitch 若尚未設定 API 金鑰或查詢失敗，不影響 SOOP 那邊正常顯示，
-    // 只是清單裡不會有 Twitch 主播（並在最後更新時間旁註記錯誤原因）。
-    const twitchOk = twitchResponse && twitchResponse.success !== false;
-    const twitchList = twitchOk
-      ? (Array.isArray(twitchResponse.data) ? twitchResponse.data : [])
-          .map(item => Object.assign({}, item, {
-            platform: 'twitch',
-            cardKey: 'twitch:' + item.login
-          }))
-      : [];
-
-    const pandaOk = pandaResponse && pandaResponse.success !== false;
-    const pandaList = pandaOk
-      ? (Array.isArray(pandaResponse.data) ? pandaResponse.data : [])
-          .map(item => Object.assign({}, item, {
-            platform: 'panda',
-            cardKey: 'panda:' + item.login
-          }))
-      : [];
-
-    streamers = soopList.concat(twitchList, pandaList).sort((a, b) => {
-      const aLive = isItemLive(a) ? 1 : 0;
-      const bLive = isItemLive(b) ? 1 : 0;
-
-      if (aLive !== bLive) {
-        return bLive - aLive;
-      }
-
-      // 開台中的：依觀看人數由多到少排列。
-      if (aLive) {
-        const aViewer = itemViewerCount(a);
-        const bViewer = itemViewerCount(b);
-
-        if (aViewer !== bViewer) {
-          return bViewer - aViewer;
+    const jobs = [
+      callServer('getAllSoopStatus').then(response => {
+        if (!response || response.success === false) {
+          throw new Error(response && response.error ? response.error : '取得 SOOP 資料失敗');
         }
-      }
+        anySuccess = true;
+        if (response.checkedAt) checkedAt = new Date(response.checkedAt);
+        platformLists.soop = (Array.isArray(response.data) ? response.data : [])
+          .map(item => Object.assign({}, item, {
+            platform: 'soop',
+            cardKey: 'soop:' + item.content
+          }));
+        applyPlatformData();
+      }),
+      callServer('getAllTwitchStatus').then(response => {
+        const ok = response && response.success !== false;
+        if (ok) anySuccess = true;
+        platformErrors.twitch = ok
+          ? (response.error || '')
+          : (response && response.error ? response.error : '未知錯誤');
+        platformLists.twitch = ok
+          ? (Array.isArray(response.data) ? response.data : [])
+              .map(item => Object.assign({}, item, {
+                platform: 'twitch',
+                cardKey: 'twitch:' + item.login
+              }))
+          : [];
+        applyPlatformData();
+      }).catch(error => {
+        platformErrors.twitch = error && error.message ? error.message : String(error);
+        platformLists.twitch = [];
+        applyPlatformData();
+      }),
+      // PandaLive 查詢失敗不拖垮整個列表。
+      callServer('getAllPandaStatus').then(response => {
+        const ok = response && response.success !== false;
+        if (ok) anySuccess = true;
+        platformErrors.panda = ok
+          ? (response.error || '')
+          : (response && response.error ? response.error : '未知錯誤');
+        platformLists.panda = ok
+          ? (Array.isArray(response.data) ? response.data : [])
+              .map(item => Object.assign({}, item, {
+                platform: 'panda',
+                cardKey: 'panda:' + item.login
+              }))
+          : [];
+        applyPlatformData();
+      }).catch(error => {
+        platformErrors.panda = error && error.message ? error.message : String(error);
+        platformLists.panda = [];
+        applyPlatformData();
+      })
+    ];
 
-      // 離線的（或觀看人數相同）：維持原本的排序邏輯。
-      return (Number(a.order) || 0) - (Number(b.order) || 0);
-    });
-
-    const checkedAt = soopResponse.checkedAt
-      ? new Date(soopResponse.checkedAt)
-      : new Date();
-
-    let lastCheckedText = '最後更新：' + checkedAt.toLocaleString('zh-TW');
-
-    if (!twitchOk) {
-      lastCheckedText += '（Twitch 資料取得失敗：' +
-        (twitchResponse && twitchResponse.error ? twitchResponse.error : '未知錯誤') + '）';
-    } else if (twitchResponse.error) {
-      lastCheckedText += '（Twitch 部分資料取得失敗：' + twitchResponse.error + '）';
+    const results = await Promise.allSettled(jobs);
+    if (!anySuccess) {
+      const firstError = results.find(r => r.status === 'rejected');
+      throw firstError ? firstError.reason : new Error('取得主播資料失敗');
     }
-
-    if (!pandaOk) {
-      lastCheckedText += '（PandaLive 資料取得失敗：' +
-        (pandaResponse && pandaResponse.error ? pandaResponse.error : '未知錯誤') + '）';
-    } else if (pandaResponse.error) {
-      lastCheckedText += '（PandaLive 部分資料取得失敗：' + pandaResponse.error + '）';
-    }
-
-    document.getElementById('lastChecked').textContent = lastCheckedText;
-
-    // 資料沒變就不重渲染，避免快取畫面閃爍、圖片重載。
-    const sig = JSON.stringify(streamers);
-    if (sig !== renderedStreamersSig) {
-      renderedStreamersSig = sig;
-      renderCards(!hadCache);
-    }
-    updateLiveStats();
-    writeSiteCache(lastCheckedText);
   } catch (error) {
     if (hadCache || streamers.length) {
       // 背景更新失敗：保留快取畫面，只在更新時間旁註記。
       const el = document.getElementById('lastChecked');
-      if (el) el.textContent += '（更新失敗，顯示上次資料）';
+      if (el && !isPoll) el.textContent += '（更新失敗，顯示上次資料）';
       return;
     }
     cardList.innerHTML = `
@@ -2437,9 +2472,9 @@ async function loadStreamers(forceRefresh = false) {
   } finally {
     loading.classList.add('hidden');
     btn.disabled = false;
+    loadStreamersInFlight = false;
   }
 }
-
 
 /* ============================================================
  * 精選圖片自動抓 IG
