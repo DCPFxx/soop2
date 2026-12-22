@@ -1454,6 +1454,36 @@ let listFilter = 'all';
 const CACHE_KEY = 'soop2-cache-v1';
 const CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 let igRawPosts = null;
+/* IG caption 繁中譯文字典（postId -> 譯文），由監控翻譯後更新
+ * ig-translations.json；前端只讀顯示，不用機器翻譯 API。 */
+let igTranslations = {};
+let igTranslationsPromise = null;
+function ensureIgTranslations() {
+  if (igTranslationsPromise) return igTranslationsPromise;
+  igTranslationsPromise = fetch('ig-translations.json', { cache: 'no-cache' })
+    .then(r => r.ok ? r.json() : {})
+    .then(data => {
+      igTranslations = (data && typeof data === 'object') ? data : {};
+      if (igPosts.length) renderInstagramFeed();
+      return igTranslations;
+    })
+    .catch(() => igTranslations);
+  return igTranslationsPromise;
+}
+function captionZhFor(post) {
+  const id = String((post && (post.id || post.postId)) || '');
+  if (!id) return '';
+  return igTranslations[id] ||
+    igTranslations[id.replace(/-\d+$/, '')] || '';
+}
+function toggleCaption(btn) {
+  const box = btn.closest('.ig-caption-box');
+  if (!box) return;
+  const showingOriginal = box.classList.toggle('show-original');
+  box.querySelector('.ig-caption-zh').classList.toggle('hidden', showingOriginal);
+  box.querySelector('.ig-caption-orig').classList.toggle('hidden', !showingOriginal);
+  btn.textContent = showingOriginal ? '看翻譯' : '看原文';
+}
 let renderedStreamersSig = '';
 let renderedIgSig = '';
 
@@ -2020,6 +2050,7 @@ let igIndexPromise = null;
  * 抓取失敗靜默退回手動圖，不影響網站運作。
  */
 function ensureIgIndex() {
+  ensureIgTranslations();
   if (igIndexPromise) return igIndexPromise;
   igIndexPromise = callServer('getInstagramPosts', 100, false)
     .then(response => {
@@ -2567,6 +2598,7 @@ function setupGalleryObserver() {
 let igPosts = [];
 
 async function loadInstagramFeed(forceRefresh = false) {
+  ensureIgTranslations();
   const loading = document.getElementById('igLoading');
   const container = document.getElementById('igFeedContainer');
   const btn = document.getElementById('igRefreshBtn');
@@ -2682,7 +2714,9 @@ function renderInstagramFeed() {
               ${!post.read ? '<span class="unread-label">未讀</span>' : ''}
             </div>
             ${metaText ? `<div class="text-xs t-faint mt-1">${escapeHtml(metaText)}</div>` : ''}
-            ${post.caption ? `<div class="text-sm t-muted mt-2 line-clamp-2" style="line-height:1.7">${escapeHtml(post.caption)}</div>` : ''}
+            ${post.caption ? (() => { const zh = captionZhFor(post); return zh && zh !== post.caption
+              ? `<div class="ig-caption-box mt-2"><div class="ig-caption-zh text-sm t-muted line-clamp-2" style="line-height:1.7;white-space:pre-line">${escapeHtml(zh)}</div><div class="ig-caption-orig hidden text-sm t-muted line-clamp-2" style="line-height:1.7;white-space:pre-line">${escapeHtml(post.caption)}</div><button class="text-xs t-faint mt-1 underline" onclick="toggleCaption(this)">看原文</button></div>`
+              : `<div class="text-sm t-muted mt-2 line-clamp-2" style="line-height:1.7;white-space:pre-line">${escapeHtml(post.caption)}</div>`; })() : ''}
 
             <div class="mt-4 flex items-center gap-2 flex-wrap">
               <a href="${escapeAttr(postHref)}" target="_blank" rel="noopener noreferrer"
