@@ -1246,18 +1246,22 @@ html::after {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
-/* 標題單行省略（太長以 ... 結尾），主播名在下一行 meta */
+/* 標題單行省略（太長以 ... 結尾），主播名在下一行 meta。
+   grid 欄位與卡片必須 min-width:0，否則 nowrap 長標題會把欄寬
+   撐爆、整張卡變大（2026-12-22 使用者截圖回報） */
+#cardList > * { min-width: 0; }
+.streamer-card { min-width: 0; }
 .card-title {
   display: block; white-space: nowrap; overflow: hidden;
-  text-overflow: ellipsis; overflow-wrap: normal;
+  text-overflow: ellipsis; overflow-wrap: normal; max-width: 100%;
 }
 /* 輪播主圖放大溢出牆面，下方來源文字下移避免被遮擋 */
 .carousel-source { margin-top: 30px; position: relative; z-index: 1; }
-/* 主播名可讀性：資訊區白底墨邊小卡＋近黑深色，粗細字級維持原本 */
+/* 主播名可讀性：白底＋近黑深色；資訊區高度/卡片比例維持原本
+   （padding 同原本 10px 2px 0，不加 margin/邊框/陰影撐高） */
 .card-info {
-  background: rgba(255,251,255,.94); border: 2px solid var(--y2k-ink);
-  border-radius: 12px; padding: 8px 10px; margin-top: 10px;
-  box-shadow: 3px 3px 0 rgba(55,36,94,.55);
+  background: rgba(255,251,255,.94);
+  border-radius: 0 0 12px 12px; padding: 10px 2px 0; margin-top: 0;
 }
 .card-title, .card-name { color: #1D1233; }
 .streamer-card:hover .card-title { color: var(--accent-strong); }
