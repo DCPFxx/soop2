@@ -5551,5 +5551,185 @@ function showToast(message, type = 'success') {
  });
 })();
 </script>
+<!-- Interactions 2,3,5,6,7,8 (original implementation) -->
+<style>
+/* 3. Nav letter swap */
+.main-nav .tab-btn .pv-letter{display:inline-block;overflow:hidden;height:1.25em;line-height:1.25em;vertical-align:middle}
+.main-nav .tab-btn .pv-letter>span{display:block;transition:transform .38s cubic-bezier(.34,1.4,.64,1);transition-delay:calc(var(--i)*28ms)}
+.main-nav .tab-btn .pv-letter>span::after{content:attr(data-c);display:block;color:#e7549e}
+.main-nav .tab-btn:hover .pv-letter>span{transform:translateY(-1.25em)}
+/* 5. Favorite jelly */
+@keyframes pv-jelly{0%{transform:scale(.55) rotate(-18deg)}35%{transform:scale(1.28,.82) rotate(6deg)}55%{transform:scale(.88,1.18) rotate(-4deg)}72%{transform:scale(1.1,.94)}86%{transform:scale(.97,1.04)}100%{transform:scale(1) rotate(0)}}
+.fav-star.fav-pop{animation:pv-jelly .58s cubic-bezier(.34,1.4,.64,1)}
+.fav-star{position:relative}
+.pv-heart-ring{position:absolute;inset:2px;border:3px solid #ff8fc7;border-radius:50%;pointer-events:none;animation:pv-ring .55s ease-out forwards}
+@keyframes pv-ring{from{transform:scale(.6);opacity:.95}to{transform:scale(1.9);opacity:0}}
+/* 6. Gallery direction-aware meta */
+@media (hover:hover) and (pointer:fine){
+ .gallery-thumb .gallery-meta{transition:transform .34s cubic-bezier(.2,.85,.3,1),opacity .3s ease;opacity:0}
+ .gallery-thumb[data-pv-dir="bottom"] .gallery-meta{transform:translateY(105%)}
+ .gallery-thumb[data-pv-dir="top"] .gallery-meta{transform:translateY(-105%)}
+ .gallery-thumb[data-pv-dir="left"] .gallery-meta{transform:translateX(-105%)}
+ .gallery-thumb[data-pv-dir="right"] .gallery-meta{transform:translateX(105%)}
+ .gallery-thumb.pv-meta-in .gallery-meta,.gallery-thumb:focus-visible .gallery-meta{transform:translate(0,0);opacity:1}
+}
+/* 7. Filter morph label */
+.pv-filter-morph{display:inline-flex;align-items:center;min-width:118px;justify-content:flex-end;font-weight:900;font-size:15px;color:var(--y2k-ink);white-space:nowrap}
+.pv-filter-morph .pv-mc{display:inline-block;animation:pv-morph .45s cubic-bezier(.34,1.4,.64,1) both;animation-delay:calc(var(--i)*36ms)}
+@keyframes pv-morph{from{opacity:0;transform:translateY(10px) scale(.7);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+/* 8. Avatar tooltip */
+.pv-tip{position:fixed;z-index:9997;pointer-events:none;background:rgba(255,251,255,.96);border:2px solid var(--y2k-ink);border-radius:14px;box-shadow:4px 4px 0 rgba(55,36,94,.75);padding:7px 11px;font-size:12.5px;color:var(--y2k-ink);opacity:0;transform:translate(-50%,6px) scale(.92);transition:opacity .18s ease,transform .22s cubic-bezier(.34,1.56,.64,1);white-space:nowrap}
+.pv-tip.on{opacity:1;transform:translate(-50%,0) scale(1)}
+.pv-tip b{font-size:13.5px}.pv-tip .pv-live{color:#e7549e;font-weight:900}
+/* 2. Morph clone */
+.pv-morph-clone{position:fixed;z-index:9996;object-fit:cover;border-radius:16px;border:2px solid var(--y2k-ink);pointer-events:none;will-change:transform,opacity}
+.detail-window.pv-morphing .pixel-window{animation:none!important}
+@media (prefers-reduced-motion:reduce){
+ .main-nav .tab-btn .pv-letter>span{transition:none}
+ .main-nav .tab-btn:hover .pv-letter>span{transform:none}
+ .fav-star.fav-pop{animation:none}.pv-filter-morph .pv-mc{animation:none}
+ .gallery-thumb .gallery-meta{transform:none!important;opacity:1!important}
+}
+</style>
+<script>
+(function(){
+'use strict';
+var fine=matchMedia('(pointer:fine)').matches, hoverable=matchMedia('(hover:hover)').matches,
+    reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- 3. Nav letter swap ---------- */
+document.querySelectorAll('.main-nav .tab-btn').forEach(function(btn){
+  Array.prototype.slice.call(btn.childNodes).forEach(function(node){
+    if(node.nodeType!==3||!node.textContent.trim())return;
+    var frag=document.createDocumentFragment(), i=0;
+    Array.from(node.textContent).forEach(function(ch){
+      if(ch===' '){frag.appendChild(document.createTextNode(' '));return;}
+      var wrap=document.createElement('span');wrap.className='pv-letter';wrap.setAttribute('aria-hidden','true');
+      var inner=document.createElement('span');inner.dataset.c=ch;inner.style.setProperty('--i',i++);
+      inner.textContent=ch;wrap.appendChild(inner);frag.appendChild(wrap);
+    });
+    btn.replaceChild(frag,node);
+  });
+});
+
+/* ---------- 5. Favorite jelly ring ---------- */
+document.addEventListener('click',function(e){
+  var star=e.target.closest('.fav-star');if(!star||reduced)return;
+  requestAnimationFrame(function(){
+    if(!star.classList.contains('is-fav'))return;
+    var ring=document.createElement('span');ring.className='pv-heart-ring';
+    star.appendChild(ring);setTimeout(function(){ring.remove();},600);
+  });
+});
+
+/* ---------- 6. Gallery direction-aware meta ---------- */
+function pvDir(e,el){
+  var r=el.getBoundingClientRect();
+  var x=(e.clientX-r.left-r.width/2)/(r.width/2), y=(e.clientY-r.top-r.height/2)/(r.height/2);
+  return Math.abs(x)>Math.abs(y)?(x<0?'left':'right'):(y<0?'top':'bottom');
+}
+if(fine&&hoverable&&!reduced){
+  document.addEventListener('pointerover',function(e){
+    var t=e.target.closest('.gallery-thumb');if(!t||t.contains(e.relatedTarget))return;
+    t.dataset.pvDir=pvDir(e,t);
+    requestAnimationFrame(function(){t.classList.add('pv-meta-in');});
+  });
+  document.addEventListener('pointerout',function(e){
+    var t=e.target.closest('.gallery-thumb');if(!t||t.contains(e.relatedTarget))return;
+    t.dataset.pvDir=pvDir(e,t);t.classList.remove('pv-meta-in');
+  });
+}
+
+/* ---------- 7. Filter morph label ---------- */
+var morph=document.createElement('span');morph.className='pv-filter-morph';morph.id='pvFilterMorph';
+morph.setAttribute('aria-live','polite');
+var refreshBtn=document.getElementById('refreshBtn');
+if(refreshBtn)refreshBtn.parentNode.insertBefore(morph,refreshBtn);
+var FILTER_LABELS={all:'全部主播',live:'直播中',soop:'SOOP',twitch:'Twitch',panda:'PandaLive',favorites:'我的收藏'};
+function setMorph(text){
+  morph.innerHTML=Array.from(text).map(function(ch,i){
+    return '<span class="pv-mc" style="--i:'+i+'">'+(ch===' '?'&nbsp;':ch)+'</span>';
+  }).join('');
+}
+setMorph(FILTER_LABELS.all);
+if(typeof setListFilter==='function'){
+  var origSetFilter=setListFilter;
+  setListFilter=function(filter,btn){origSetFilter(filter,btn);setMorph(FILTER_LABELS[filter]||filter);};
+}
+
+/* ---------- 8. Avatar tooltip ---------- */
+var tip=document.createElement('div');tip.className='pv-tip';document.body.appendChild(tip);
+if(fine&&hoverable){
+  document.addEventListener('pointerover',function(e){
+    var av=e.target.closest('.avatar-wrap--card');if(!av)return;
+    var card=av.closest('.streamer-card');if(!card)return;
+    var name=(card.querySelector('.card-nickname')||{}).textContent||(card.querySelector('.card-title')||{}).textContent||'';
+    var live=card.classList.contains('is-live');
+    var viewer=(card.querySelector('.viewer-overlay')||{}).textContent||'';
+    tip.innerHTML='<b>'+String(name).replace(/</g,'&lt;')+'</b> '+(live?'<span class="pv-live">● LIVE</span> '+String(viewer).replace(/</g,'&lt;'):'未開台');
+    var r=av.getBoundingClientRect();
+    tip.style.left=Math.max(96,Math.min(innerWidth-96,r.left+r.width/2))+'px';tip.style.top=(r.top-tip.offsetHeight-14)+'px';
+    tip.classList.add('on');
+    requestAnimationFrame(function(){var r2=av.getBoundingClientRect();tip.style.top=(r2.top-tip.offsetHeight-12)+'px';});
+  });
+  document.addEventListener('pointerout',function(e){
+    if(e.target.closest('.avatar-wrap--card'))tip.classList.remove('on');
+  });
+  addEventListener('scroll',function(){tip.classList.remove('on');},{passive:true});
+}
+
+/* ---------- 2. Detail morph expand / shrink ---------- */
+var lastCardRect=null,lastCardImg=null,lastCardKey=null;
+document.addEventListener('click',function(e){
+  var card=e.target.closest('.streamer-card');
+  if(!card||e.target.closest('.fav-star'))return;
+  var cover=card.querySelector('.cover'), img=card.querySelector('.cover > img');
+  if(cover){lastCardRect=cover.getBoundingClientRect();lastCardImg=img?img.src:'';lastCardKey=card.id.replace(/^card-/,'');}
+},true);
+function morphClone(fromRect,toRect,src,done){
+  if(reduced||!fromRect||!toRect||!src){if(done)done();return;}
+  var c=document.createElement('img');c.src=src;c.className='pv-morph-clone';
+  c.style.left=fromRect.left+'px';c.style.top=fromRect.top+'px';
+  c.style.width=fromRect.width+'px';c.style.height=fromRect.height+'px';
+  document.body.appendChild(c);
+  var dx=(toRect.left+toRect.width/2)-(fromRect.left+fromRect.width/2);
+  var dy=(toRect.top+toRect.height/2)-(fromRect.top+fromRect.height/2);
+  var sx=toRect.width/fromRect.width, sy=toRect.height/fromRect.height;
+  var anim=c.animate([
+    {transform:'translate(0,0) scale(1,1)',opacity:1,borderRadius:'16px'},
+    {transform:'translate('+dx+'px,'+dy+'px) scale('+sx+','+sy+')',opacity:.25,borderRadius:'24px'}
+  ],{duration:420,easing:'cubic-bezier(.22,.9,.28,1)'});
+  anim.onfinish=function(){c.remove();if(done)done();};
+}
+if(typeof selectStreamer==='function'){
+  var origSelect=selectStreamer;
+  selectStreamer=function(id){
+    var wasOpen=document.getElementById('detailPane').classList.contains('open');
+    origSelect(id);
+    var pane=document.getElementById('detailPane');
+    if(!wasOpen&&pane.classList.contains('open')&&lastCardRect&&lastCardKey===id){
+      pane.classList.add('pv-morphing');
+      requestAnimationFrame(function(){
+        var win=pane.querySelector('.pixel-window');
+        morphClone(lastCardRect,win.getBoundingClientRect(),lastCardImg,function(){pane.classList.remove('pv-morphing');});
+      });
+    }
+  };
+}
+if(typeof closeDetail==='function'){
+  var origClose=closeDetail;
+  closeDetail=function(){
+    var pane=document.getElementById('detailPane');
+    var win=pane?pane.querySelector('.pixel-window'):null;
+    var fromRect=(pane&&pane.classList.contains('open')&&win)?win.getBoundingClientRect():null;
+    var card=lastCardKey?document.getElementById('card-'+lastCardKey):null;
+    var cover=card?card.querySelector('.cover'):null;
+    origClose();
+    if(fromRect&&cover)morphClone(fromRect,cover.getBoundingClientRect(),lastCardImg);
+  };
+}
+
+})();
+</script>
 </body>
 </html>
