@@ -313,8 +313,8 @@ input.input-field:focus, textarea.input-field:focus {
 .filter-chip.is-active { background: var(--accent-strong); color: var(--accent-ink); }
 .filter-chip.is-active:hover { background: var(--accent-strong-hover); color: var(--accent-ink); }
 
-/* 主播網格：緊湊 feed 密度 */
-#cardList { display: grid; grid-template-columns: 1fr; gap: 24px 16px; }
+/* 主播網格：卡片間距加大（使用者回饋太擠，列 24→32、欄 16→24） */
+#cardList { display: grid; grid-template-columns: 1fr; gap: 32px 24px; }
 @media (min-width: 480px) { #cardList { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 820px) { #cardList { grid-template-columns: repeat(3, 1fr); } }
 @media (min-width: 1180px) { #cardList { grid-template-columns: repeat(4, 1fr); } }
@@ -448,7 +448,7 @@ input.input-field:focus, textarea.input-field:focus {
   background: var(--surface); border: 1px solid rgba(233, 25, 22, .45);
   border-radius: var(--radius-panel);
 }
-.skeleton-grid { display: grid; grid-template-columns: 1fr; gap: 24px 16px; }
+.skeleton-grid { display: grid; grid-template-columns: 1fr; gap: 32px 24px; }
 @media (min-width: 480px) { .skeleton-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 820px) { .skeleton-grid { grid-template-columns: repeat(3, 1fr); } }
 @media (min-width: 1180px) { .skeleton-grid { grid-template-columns: repeat(4, 1fr); } }
@@ -1154,6 +1154,65 @@ html::after {
   visibility: hidden;
   transition: opacity .07s linear, visibility 0s linear .07s;
 }
+
+/* 直播中流光外框（預覽，中濃度柔光版）：硬陰影換成粉紫藍流光，
+   未直播維持硬陰影，一眼區隔。使用者回饋：首版太硬、柔光版太淡
+   看不出開台，故取中間——提高飽和與光暈濃度/範圍讓直播卡跳出來，
+   但保留 blur 柔邊與慢流動（6s），不回到硬邊霓虹。
+   ::after 以 @property 角度旋轉 conic-gradient（直播卡數量有限），
+   hover/tilt 時跟著卡片一起傾斜，外圍無深色形狀，
+   Firefox 不露黑實線。 */
+@property --live-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+@keyframes y2k-live-flow { to { --live-angle: 360deg; } }
+/* LIVE 呼吸：幅度加大（scale＋亮度＋紅色光暈同步），多段 keyframes
+   近似正弦曲線、無頓點；1.9s 一週期，明顯但不閃爍刺眼。 */
+@keyframes y2k-live-pulse {
+  0%, 100% {
+    transform: scale(1);
+    filter: brightness(1) saturate(1);
+    box-shadow: 0 0 4px rgba(233, 25, 22, .45), 0 0 10px rgba(233, 25, 22, .22);
+  }
+  25%, 75% {
+    transform: scale(1.08);
+    filter: brightness(1.14) saturate(1.14);
+    box-shadow: 0 0 10px rgba(233, 25, 22, .68), 0 0 22px rgba(255, 80, 120, .38);
+  }
+  50% {
+    transform: scale(1.16);
+    filter: brightness(1.3) saturate(1.28);
+    box-shadow: 0 0 16px rgba(233, 25, 22, .9), 0 0 36px rgba(255, 80, 120, .55);
+  }
+}
+.streamer-card.is-live::after {
+  inset: -12px;
+  border-radius: 26px;
+  background-image:
+    radial-gradient(circle, rgba(255,255,255,.75) 1px, rgba(255,255,255,0) 1.8px),
+    conic-gradient(from var(--live-angle), #FF7FB4, #FFA8CC, #B794F6, #7FC4F2, #5FD8BE, #FFCE54, #FFA8CC, #FF7FB4);
+  background-size: 22px 22px, cover;
+  transform: none;
+  opacity: 1;
+  visibility: visible;
+  filter: blur(2.5px) saturate(1.3);
+  box-shadow: 0 0 14px rgba(255, 95, 165, .65), 0 0 34px rgba(255, 120, 185, .75), 0 0 68px rgba(140, 170, 255, .55);
+  animation: y2k-live-flow 6s linear infinite;
+  transition: opacity .45s ease, box-shadow .45s ease;
+}
+.streamer-card.is-live:hover::after, .streamer-card.is-live.tilting::after {
+  opacity: .96;
+  visibility: visible;
+  filter: blur(3px) saturate(1.25);
+  box-shadow: 0 0 16px rgba(255, 95, 165, .6), 0 0 38px rgba(255, 120, 185, .68), 0 0 76px rgba(140, 170, 255, .5);
+  transition: opacity .2s ease, box-shadow .2s ease;
+}
+.streamer-card.is-live .live-pill {
+  transform-origin: center;
+  will-change: transform, filter;
+  animation: y2k-live-pulse 1.9s cubic-bezier(.37, 0, .63, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .streamer-card.is-live::after, .streamer-card.is-live .live-pill { animation: none; }
+}
 .streamer-card .cover {
   border: 2px solid var(--y2k-ink); border-radius: 12px;
   outline: 1px solid transparent;
@@ -1267,6 +1326,85 @@ input.input-field:focus, textarea.input-field:focus {
   --pixel-soft: #FDF0FA;
   --pixel-line: #E3BEEB;
   --pixel-shadow: 10px 10px 0 rgba(55, 36, 94, .55);
+}
+/* 詳情資訊卡 Y2K 圓角化（預覽）：不要直角，與主列表卡片圓角一致。
+   保留像素元素：粉紫漸層標題列、像素字暱稱、圓角硬陰影、星星裝飾。
+   focus 改圓角 ring（box-shadow），不用矩形 outline。 */
+.pixel-window {
+  border: 2px solid var(--y2k-ink);
+  border-radius: 24px;
+  background: linear-gradient(160deg, #FFD6F2, #E7DCFF 55%, #D6F0FF);
+  box-shadow: 8px 8px 0 rgba(55, 36, 94, .55);
+  padding: 10px;
+}
+.pixel-titlebar {
+  position: relative;
+  border: 2px solid var(--y2k-ink);
+  border-radius: 16px;
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+.pixel-titlebar::after {
+  content: "✦ ✧"; position: absolute; right: 64px; top: 4px;
+  font-size: 11px; letter-spacing: 6px; color: rgba(255,255,255,.85);
+  pointer-events: none;
+}
+.pixel-title-icon {
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--y2k-pink-deep), var(--pixel-violet));
+  box-shadow: inset -3px -3px 0 rgba(0,0,0,.15), inset 2px 2px 0 rgba(255,255,255,.45);
+}
+.pixel-close {
+  border: 2px solid var(--y2k-ink);
+  border-radius: 14px;
+  background: rgba(255,255,255,.55);
+  box-shadow: 3px 3px 0 rgba(55,36,94,.45);
+}
+.pixel-close:hover { background: #FFF; }
+.pixel-close:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent), 3px 3px 0 rgba(55,36,94,.45); }
+.pixel-x::before, .pixel-x::after { border-radius: 999px; }
+.pixel-body {
+  border: 2px solid var(--y2k-ink);
+  border-radius: 16px;
+}
+.pixel-body .btn-live, .pixel-body .btn-ghost { border-radius: 999px; }
+.pixel-body #detailEnterStream, .pixel-body #detailTwitchStream {
+  border: 2px solid var(--y2k-ink);
+  border-radius: 999px;
+  box-shadow: 4px 4px 0 rgba(55,36,94,.45);
+}
+.pixel-body #detailEnterStream:hover, .pixel-body #detailTwitchStream:hover { box-shadow: 5px 5px 0 rgba(55,36,94,.45); }
+.pixel-body #detailEnterStream:active, .pixel-body #detailTwitchStream:active { box-shadow: 2px 2px 0 rgba(55,36,94,.45); }
+.pixel-body #detailEnterStream:focus-visible, .pixel-body #detailTwitchStream:focus-visible {
+  outline: none; box-shadow: 0 0 0 3px var(--accent), 4px 4px 0 rgba(55,36,94,.45);
+}
+.detail-live-box, .detail-offline-box { border-radius: 14px; }
+.pixel-statusbar { padding: 8px 4px 2px; }
+.pixel-statusbar .bar { border-radius: 999px; background: linear-gradient(90deg, var(--y2k-pink), var(--y2k-lav)); }
+.pixel-statusbar .sq { border-radius: 5px; }
+.pixel-statusbar .sq:nth-child(3) { background: var(--y2k-yellow); }
+.pixel-statusbar .sq:nth-child(4) { background: var(--y2k-pink); }
+/* 精選圖片輪播：圖片與箭頭圓角。牆 overflow visible，避免主圖
+   放大後上下被牆裁成直角；橫向溢出由 pixel-body 裁切。 */
+.pixel-body { overflow-x: hidden; }
+.carousel-wall { overflow: visible; }
+.carousel-item { border: 2px solid var(--y2k-ink); border-radius: 16px; clip-path: inset(0 round 16px); }
+.carousel-item img { border-radius: 14px; }
+.carousel-nav {
+  border-radius: 999px;
+  border: 2px solid rgba(55,36,94,.55);
+  box-shadow: 3px 3px 0 rgba(55,36,94,.35);
+}
+.carousel-nav:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent), 3px 3px 0 rgba(55,36,94,.35); }
+.carousel-source a { border-radius: 999px; padding: 1px 8px; }
+/* 全站一致：IG 通知卡圖片圓角裁切、未讀條圓角、燈箱圖加大圓角 */
+.ig-feed-card { overflow: hidden; }
+.ig-feed-card.ig-unread::before { border-radius: 0 999px 999px 0; }
+.ig-thumb img { border-radius: 0; }
+.lightbox img { border-radius: 20px; }
+@media (max-width: 640px) {
+  .pixel-window { border-radius: 20px; padding: 8px; }
+  .pixel-titlebar, .pixel-body { border-radius: 14px; }
 }
 .detail-backdrop { background: rgba(55, 36, 94, .45); }
 
