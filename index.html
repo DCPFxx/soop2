@@ -754,18 +754,9 @@ body.detail-open { overflow: hidden; }
 /* 捲動中停用格子/卡片的 hover 命中：滑鼠不動、格子自己滑過去也會連續觸發
    scale+filter+shadow transition，是捲動卡頓來源；停下 120ms 後恢復。 */
 body.is-scrolling .gallery-grid, body.is-scrolling #cardList { pointer-events: none; }
-.gallery-thumb .gallery-zoom-icon {
-  position: absolute; right: 8px; bottom: 8px; width: 32px; height: 32px;
-  border-radius: 999px; background: rgba(14, 15, 16, .82); color: var(--ink);
-  display: flex; align-items: center; justify-content: center;
-  opacity: 0; transform: scale(.75);
-  transition: opacity .2s ease, transform .2s ease;
-}
-.gallery-thumb:hover .gallery-zoom-icon,
-.gallery-thumb:focus-visible .gallery-zoom-icon { opacity: 1; transform: scale(1); }
 .gallery-meta {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
-  display: flex; align-items: center; gap: 7px; padding: 22px 40px 8px 8px;
+  display: flex; align-items: center; gap: 7px; padding: 22px 8px 8px 8px;
   background: linear-gradient(to top, rgba(10, 11, 12, .82), transparent);
   color: #fff; text-align: left; pointer-events: none;
 }
@@ -2934,7 +2925,6 @@ function renderGallery() {
           <span class="gallery-meta-name">${escapeHtml(nickname)}</span>
           ${dateText ? `<span class="gallery-meta-date">${dateText}</span>` : ''}
         </span>
-        <span class="gallery-zoom-icon material-symbols-outlined text-[20px]">zoom_in</span>
       </button>`;
   });
 
