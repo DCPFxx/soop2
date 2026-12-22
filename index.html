@@ -2523,12 +2523,16 @@ function streamersRenderSig(list) {
     (key === 'viewerCount' || key === 'thumbnailUrl') ? undefined : value);
 }
 
+function viewerCountText(item) {
+  const v = itemViewerCount(item);
+  return v > 0 ? v.toLocaleString() + ' 人觀看' : '人數更新中';
+}
 function updateViewerCountsInPlace() {
   streamers.forEach(item => {
     if (!isItemLive(item)) return;
     const card = document.getElementById('card-' + item.cardKey);
     if (!card) return;
-    const text = itemViewerCount(item).toLocaleString() + ' 人觀看';
+    const text = viewerCountText(item);
     const overlay = card.querySelector('.viewer-overlay');
     if (overlay && overlay.textContent !== text) overlay.textContent = text;
     const meta = card.querySelector('.viewer-count');
@@ -3439,7 +3443,7 @@ function renderCards(animate = true) {
     const cardTitle = liveTitleZhText || liveTitle || nickname;
     const metaLine = isLive
       ? escapeHtml(nickname) + ' · ' + platformLabel +
-        ' · <span class="viewer-count">' + viewer.toLocaleString() + ' 人觀看</span>' +
+        ' · <span class="viewer-count">' + viewerCountText(item) + '</span>' +
         (isTwitch && status.gameName ? ' · ' + escapeHtml(status.gameName) : '')
       : '未開台 · ' + platformLabel + ' · ID：' + escapeHtml(idLabel);
 
@@ -3470,7 +3474,7 @@ function renderCards(animate = true) {
               <svg viewBox="0 0 40 40" aria-hidden="true"><circle class="fav-shadow" cx="21" cy="21" r="17"/><circle class="fav-bg" cx="19" cy="19" r="17"/><path class="fav-glyph" transform="translate(7 7)" d="M12 2.6l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.8 6 21l1.3-6.7-5-4.7 6.8-.8z"/></svg>
             </button>
           </div>
-          ${isLive ? `<span class="viewer-overlay">${viewer.toLocaleString()} 人觀看</span>` : ''}
+          ${isLive ? `<span class="viewer-overlay">${viewerCountText(item)}</span>` : ''}
         </div>
         <div class="card-info">
           ${renderAvatar(item, 'card')}
@@ -4066,7 +4070,7 @@ function selectStreamer(id) {
             <span class="w-2.5 h-2.5 rounded-full bg-[var(--live)] animate-breathe"></span>
             LIVE 直播中
           </span>
-          <span>${itemViewerCount(item).toLocaleString()} 人觀看</span>
+          <span>${viewerCountText(item)}</span>
         </div>
         ${itemLiveTitle(item) ? `
           <div class="detail-status-title" data-live-title-original="${escapeAttr(itemLiveTitle(item))}" title="${escapeAttr(itemLiveTitle(item))}">
