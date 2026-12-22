@@ -1246,7 +1246,17 @@ html::after {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
+/* 主播名可讀性：資訊區白底墨邊小卡＋近黑加粗，名字在 meta 也加粗放大 */
+.card-info {
+  background: rgba(255,251,255,.94); border: 2px solid var(--y2k-ink);
+  border-radius: 12px; padding: 8px 10px; margin-top: 10px;
+  box-shadow: 3px 3px 0 rgba(55,36,94,.55);
+}
+.card-title, .card-name { color: #1D1233; font-weight: 800; font-size: 16px; }
 .streamer-card:hover .card-title { color: var(--accent-strong); }
+.card-meta { color: #4A3670; font-weight: 600; }
+.card-nickname { color: #120A24; font-weight: 900; font-size: 14.5px; }
+.gallery-meta-name { font-weight: 800; text-shadow: 0 1px 3px rgba(0,0,0,.85), 0 0 6px rgba(0,0,0,.6); }
 .streamer-card.is-offline .cover > img { filter: saturate(.55) brightness(.92); }
 .streamer-card.is-offline:hover .cover > img { filter: saturate(.9) brightness(1); }
 .streamer-card:focus, .streamer-card:focus-visible, .streamer-card.selected {
@@ -3447,7 +3457,7 @@ function renderCards(animate = true) {
     if (liveTitle && !liveTitleZhText) queueBrowserTranslateLiveTitle(liveTitle);
     const cardTitle = liveTitleZhText || liveTitle || nickname;
     const metaLine = isLive
-      ? escapeHtml(nickname) + ' · ' + platformLabel +
+      ? '<span class="card-nickname">' + escapeHtml(nickname) + '</span> · ' + platformLabel +
         ' · <span class="viewer-count">' + viewerCountText(item) + '</span>' +
         (isTwitch && status.gameName ? ' · ' + escapeHtml(status.gameName) : '')
       : '未開台 · ' + platformLabel + ' · ID：' + escapeHtml(idLabel);
