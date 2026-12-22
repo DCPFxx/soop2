@@ -1084,7 +1084,7 @@ html::after {
 }
 
 /* 分頁：泡泡按鈕 */
-.main-nav { gap: 10px; flex-wrap: wrap; background: rgba(251,211,236,.88); border-bottom: 2px solid var(--y2k-ink); padding: 10px 4px; border-radius: 0 0 16px 16px; box-shadow: var(--y2k-hard); }
+.main-nav { gap: 10px; flex-wrap: wrap; background: rgba(251,211,236,.88); border: 2px solid var(--y2k-ink); padding: 10px 14px; border-radius: 16px; box-shadow: var(--y2k-hard); }
 .tab-btn {
   background: #FFF; border: 2px solid var(--y2k-ink) !important;
   border-radius: 999px; color: var(--ink); font-weight: 800;
@@ -1102,7 +1102,7 @@ html::after {
 .main-nav > div { display: flex; }
 .main-nav > div .tab-btn { flex: 1 1 auto; height: 100%; }
 @media (max-width: 767px) {
-  .main-nav { background: rgba(255,251,255,.92); border-top: 2px solid var(--y2k-ink); }
+  .main-nav { background: rgba(255,251,255,.92); border: 0; border-top: 2px solid var(--y2k-ink); border-radius: 16px 16px 0 0; box-shadow: none; padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); }
   .main-nav .tab-btn { box-shadow: none; }
   .main-nav .tab-btn.is-active { background: linear-gradient(90deg, var(--y2k-pink), var(--y2k-lav)); }
 }
