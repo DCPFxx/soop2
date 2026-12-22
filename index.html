@@ -1445,22 +1445,36 @@ input.input-field:focus, textarea.input-field:focus {
 .admin-row { background: #FFF; border: 2px solid var(--y2k-ink); border-radius: 14px; }
 .status-chip { border: 2px solid var(--y2k-ink); border-radius: 999px; }
 
-/* 本機收藏＋開台通知（預覽）：星星泡泡鈕、收藏篩選、通知/匯出入工具列 */
+/* 本機收藏＋開台通知：星星泡泡鈕、收藏篩選、通知/匯出入工具列
+   Firefox tilt 十字黑線修復：圓鈕的 CSS border＋硬 box-shadow 在
+   卡片 3D tilt 滑動時會露出直線段（同下午卡片黑實線）。改由 SVG
+   向量圓＋偏移影圓繪製，按鈕本身無 border/陰影/背景，並以
+   translateZ(0) 自成合成層，tilt 中不再有 CSS 邊框陰影可割裂。 */
 .fav-star {
   pointer-events: auto; margin-left: auto; flex: 0 0 auto;
   width: 38px; height: 38px; border-radius: 999px; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center;
-  background: rgba(255,251,255,.92); border: 2px solid var(--y2k-ink);
-  box-shadow: 2px 2px 0 rgba(55,36,94,.75); padding: 0;
-  transition: transform .15s ease, background .15s ease;
+  background: transparent; border: 0; box-shadow: none; padding: 0;
+  outline: 1px solid transparent; background-clip: padding-box;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition: transform .15s ease;
 }
-.fav-star svg { width: 20px; height: 20px; display: block; }
-.fav-star svg path { fill: #FFF; stroke: var(--y2k-ink); stroke-width: 1.6; stroke-linejoin: round; }
-.fav-star:hover { transform: scale(1.12) rotate(-6deg); background: #FFF3B8; }
-.fav-star:active { transform: scale(.94); }
-.fav-star:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent), 2px 2px 0 rgba(55,36,94,.75); }
-.fav-star.is-fav { background: linear-gradient(135deg, #FFE066, #FF9EC7); }
-.fav-star.is-fav svg path { fill: #FFD93D; }
+.fav-star svg { width: 38px; height: 38px; display: block; overflow: visible; }
+.fav-star .fav-shadow { fill: rgba(55,36,94,.75); }
+.fav-star .fav-bg {
+  fill: rgba(255,251,255,.95); stroke: var(--y2k-ink); stroke-width: 2;
+  transition: fill .15s ease;
+}
+.fav-star .fav-glyph { fill: #FFF; stroke: var(--y2k-ink); stroke-width: 1.6; stroke-linejoin: round; }
+.fav-star:hover { transform: scale(1.12) rotate(-6deg) translateZ(0); }
+.fav-star:hover .fav-bg { fill: #FFF3B8; }
+.fav-star:active { transform: scale(.94) translateZ(0); }
+.fav-star:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent); }
+.fav-star.is-fav .fav-bg { fill: url(#favStarGrad); }
+.fav-star.is-fav .fav-glyph { fill: #FFD93D; }
+.streamer-card:hover .fav-star, .streamer-card.tilting .fav-star { will-change: transform; }
 @keyframes fav-pop { 0% { transform: scale(.6) rotate(-24deg); } 55% { transform: scale(1.3) rotate(10deg); } 100% { transform: scale(1) rotate(0); } }
 .fav-star.fav-pop { animation: fav-pop .38s cubic-bezier(.34,1.56,.64,1); }
 .filter-chip .fav-count {
@@ -1483,6 +1497,7 @@ input.input-field:focus, textarea.input-field:focus {
 <body class="font-sans antialiased min-h-screen">
 
 <img id="customCursor" class="custom-cursor-img" alt="" draggable="false" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="favStarGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE066"/><stop offset="1" stop-color="#FF9EC7"/></linearGradient></defs></svg>
 
 <div class="bg-marquee-layer" id="announceBar">
   <div class="bg-marquee-track">
@@ -3350,7 +3365,7 @@ function renderCards(animate = true) {
               title="${isFavorite(item) ? '取消收藏' : '收藏'}"
               onclick="toggleFavorite('${escapeAttr(item.cardKey)}', this, event)"
               onkeydown="event.stopPropagation()">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.8 6 21l1.3-6.7-5-4.7 6.8-.8z"/></svg>
+              <svg viewBox="0 0 40 40" aria-hidden="true"><circle class="fav-shadow" cx="21" cy="21" r="17"/><circle class="fav-bg" cx="19" cy="19" r="17"/><path class="fav-glyph" transform="translate(7 7)" d="M12 2.6l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.8 6 21l1.3-6.7-5-4.7 6.8-.8z"/></svg>
             </button>
           </div>
           ${isLive ? `<span class="viewer-overlay">${viewer.toLocaleString()} 人觀看</span>` : ''}
