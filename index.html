@@ -1945,6 +1945,10 @@ input.input-field:focus, textarea.input-field:focus {
 const ADMIN_PATH = '/abg2jwzoesvihc';
 const INITIAL_PAGE = location.pathname.replace(/\/$/, '') === ADMIN_PATH ? 'admin' : 'list';
 
+/* 預覽模擬模式：?sim=live 時前 8 張卡（前兩排）強制直播流光、其餘強制未直播。
+   僅供預覽分支看效果，預設關閉；上正式站前移除或保留參數（預設不啟用）。 */
+const SIM_LIVE = new URLSearchParams(location.search).get('sim') === 'live';
+
 // ★ 把這裡換成你的 GAS Web App /exec 網址。
 const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwwNEYVx2elT6FLZla7wDr9n6upGcZlhUgBmSt3fuNWj3vlMZqkjA32rkwnaAr0O_0gYA/exec';
 
@@ -2803,10 +2807,10 @@ function renderCards(animate = true) {
 
   cardList.innerHTML = visible.map((item, index) => {
     const status = item.status || {};
-    const isLive = isItemLive(item);
+    const isLive = SIM_LIVE ? index < 8 : isItemLive(item);
     const isTwitch = item.platform === 'twitch';
     const nickname = streamerNickname(item);
-    const viewer = itemViewerCount(item);
+    const viewer = SIM_LIVE && isLive ? 128 + index * 37 : itemViewerCount(item);
     const idLabel = item.login || item.content;
     const selected = currentSelectedId === item.cardKey;
     const cover = getFeaturedImages(item)[0];
@@ -2857,6 +2861,13 @@ function renderCards(animate = true) {
   }).join('');
 
   setupCardBobbleHover();
+  if (SIM_LIVE && !document.getElementById('simLiveBadge')) {
+    const badge = document.createElement('div');
+    badge.id = 'simLiveBadge';
+    badge.textContent = '模擬模式：前兩排直播中';
+    badge.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:9999;padding:6px 12px;border-radius:999px;background:rgba(55,36,94,.85);color:#fff;font-size:12px;pointer-events:none;';
+    document.body.appendChild(badge);
+  }
 }
 
 /*
