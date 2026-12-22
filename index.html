@@ -5517,5 +5517,61 @@ function showToast(message, type = 'success') {
 }
 </script>
 
+
+<!-- CULT-UI / ANIMATE-UI inspired preview interactions (original implementation) -->
+<style>
+/* 1. Scroll progress pixel bar (Animate UI Scroll Progress) */
+#cult-progress{position:fixed;top:0;left:0;height:4px;width:0;z-index:9999;background:repeating-linear-gradient(90deg,#ff8fc7 0 10px,#b79cff 10px 20px,#8fd8ff 20px 30px);pointer-events:none}
+/* 2. Button shine sweep (Cult Bg Animate / Border Beam spirit) */
+.main-nav .tab-btn{position:relative;overflow:hidden;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.main-nav .tab-btn::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.75) 50%,transparent 70%);transform:translateX(-120%);pointer-events:none}
+.main-nav .tab-btn:hover::after{transform:translateX(120%);transition:transform .7s ease}
+.main-nav .tab-btn:active{transform:scale(.94)}
+/* 3. Card spotlight + shine following cursor (Cult Texture/Shift card spirit, tilt untouched) */
+.streamer-card .cover{position:relative}
+.streamer-card .cover::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.38),rgba(255,183,226,.14) 42%,transparent 68%)}
+.streamer-card:hover .cover::before{opacity:1}
+/* 4. Gallery caption slide + shine (Animate Image Zoom spirit, existing zoom kept) */
+.gallery-thumb{position:relative;overflow:hidden}
+.gallery-thumb::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);transform:translateX(-130%)}
+.gallery-thumb:hover::after{transform:translateX(130%);transition:transform .8s ease}
+.gallery-meta{transition:transform .35s cubic-bezier(.34,1.4,.64,1)}
+.gallery-thumb:hover .gallery-meta{transform:translateY(-3px)}
+/* 5. Announcement shimmer (Cult Text Animate / Animate Shimmering Text) */
+.announce-text{background:linear-gradient(90deg,var(--y2k-ink) 40%,#e7549e 50%,var(--y2k-ink) 60%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:cult-shimmer 5s linear infinite}
+.announce-text a{-webkit-text-fill-color:#2456c8}
+@keyframes cult-shimmer{to{background-position:-220% 0}}
+/* 6. Click star burst particles */
+.cult-star{position:fixed;z-index:9998;pointer-events:none;font-size:14px;line-height:1;will-change:transform,opacity}
+@media (prefers-reduced-motion:reduce){.announce-text{animation:none}.main-nav .tab-btn::after,.gallery-thumb::after{display:none}}
+</style>
+<div id="cult-progress"></div>
+<script>
+(function(){
+ var fine=matchMedia('(pointer:fine)').matches, reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ /* scroll progress */
+ var bar=document.getElementById('cult-progress'), ticking=false;
+ addEventListener('scroll',function(){if(ticking)return;ticking=true;requestAnimationFrame(function(){var h=document.documentElement;bar.style.width=(h.scrollTop/Math.max(1,h.scrollHeight-innerHeight)*100)+'%';ticking=false})},{passive:true});
+ if(!fine||reduced)return;
+ /* magnetic nav buttons (Animate Magnetic) */
+ document.querySelectorAll('.main-nav .tab-btn').forEach(function(b){
+  b.addEventListener('pointermove',function(e){var r=b.getBoundingClientRect();b.style.transform='translate('+((e.clientX-r.left-r.width/2)*.18)+'px,'+((e.clientY-r.top-r.height/2)*.28)+'px)'});
+  b.addEventListener('pointerleave',function(){b.style.transform=''});
+ });
+ /* card spotlight vars (throttled by rAF, transform/paint only) */
+ var raf=0;
+ document.addEventListener('pointermove',function(e){
+  var card=e.target.closest&&e.target.closest('.streamer-card'); if(!card||raf)return;
+  raf=requestAnimationFrame(function(){raf=0;var c=card.querySelector('.cover');if(!c)return;var r=c.getBoundingClientRect();c.style.setProperty('--mx',((e.clientX-r.left)/r.width*100)+'%');c.style.setProperty('--my',((e.clientY-r.top)/r.height*100)+'%')});
+ },{passive:true});
+ /* star burst on favorite / card click (Animate Particles) */
+ document.addEventListener('click',function(e){
+  if(!e.target.closest('.streamer-card,.gallery-thumb,.main-nav .tab-btn'))return;
+  for(var i=0;i<7;i++){var s=document.createElement('span');s.className='cult-star';s.textContent=['★','♥','✦'][i%3];s.style.color=['#ff8fc7','#b79cff','#ffd166'][i%3];s.style.left=e.clientX+'px';s.style.top=e.clientY+'px';document.body.appendChild(s);
+   var a=Math.PI*2*i/7+Math.random()*.5,d=34+Math.random()*30;
+   s.animate([{transform:'translate(-50%,-50%) scale(.6) rotate(0deg)',opacity:1},{transform:'translate(calc(-50% + '+(Math.cos(a)*d)+'px),calc(-50% + '+(Math.sin(a)*d-16)+'px)) scale(1.15) rotate(120deg)',opacity:0}],{duration:620,easing:'cubic-bezier(.17,.84,.44,1)'}).onfinish=(function(el){return function(){el.remove()}})(s);}
+ });
+})();
+</script>
 </body>
 </html>
