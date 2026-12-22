@@ -5568,9 +5568,14 @@ function showToast(message, type = 'success') {
  .gallery-thumb[data-pv-dir="right"] .gallery-meta{transform:translateX(105%)}
  .gallery-thumb.pv-meta-in .gallery-meta,.gallery-thumb:focus-visible .gallery-meta{transform:translate(0,0);opacity:1}
 }
-/* 2. Morph clone */
-.pv-morph-clone{position:fixed;z-index:9996;object-fit:cover;border-radius:16px;border:2px solid var(--y2k-ink);pointer-events:none;will-change:transform,opacity}
-.detail-window.pv-morphing .pixel-window{animation:none!important}
+/* 2. Morph clone: detail content hidden, only clone visible.
+   Root cause of ghosting was pixel-window scale/opacity transition
+   running together with the clone; morphing kills every transition. */
+.pv-morph-clone{position:fixed;z-index:9996;margin:0;padding:0;box-sizing:border-box;overflow:hidden;border-radius:16px;border:2px solid var(--y2k-ink);pointer-events:none;will-change:left,top,width,height;background:#fff}
+.pv-morph-clone img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.detail-window.pv-morphing .pixel-window{transition:none!important;opacity:0!important;transform:none!important;pointer-events:none!important}
+.detail-window.pv-morphing .carousel-item{transition:none!important}
+.detail-window.pv-morph-settle .pixel-window{transition:none!important}
 @media (prefers-reduced-motion:reduce){
  .fav-star.fav-pop{animation:none}
  .gallery-thumb .gallery-meta{transform:none!important;opacity:1!important}
@@ -5610,71 +5615,79 @@ if(fine&&hoverable&&!reduced){
   });
 }
 
-/* ---------- 2. Detail morph expand / shrink ---------- */
-var lastCardRect=null,lastCardImg=null,lastCardKey=null;
-document.addEventListener('click',function(e){
+/* ---------- 2. Detail morph expand / shrink (ghost-free) ---------- */
+var lastCardRect=null,lastCardImg=null,lastCardKey=null,morphBusy=false;
+function captureCard(e){
   var card=e.target.closest('.streamer-card');
   if(!card||e.target.closest('.fav-star'))return;
-  var cover=card.querySelector('.cover'), img=card.querySelector('.cover > img');
-  if(cover){lastCardRect=cover.getBoundingClientRect();lastCardImg=img?img.src:'';lastCardKey=card.id.replace(/^card-/,'');}
-},true);
-var morphBusy=false;
-function morphClone(fromRect,toRect,src,done,hideEl){
-  if(reduced||!fromRect||!toRect||!src||morphBusy){if(done)done();return;}
-  morphBusy=true;
+  var cover=card.querySelector('.cover'),img=card.querySelector('.cover > img');
+  if(cover){lastCardRect=cover.getBoundingClientRect();lastCardImg=img?img.currentSrc||img.src:'';lastCardKey=card.id.replace(/^card-/,'');}
+}
+document.addEventListener('pointerdown',captureCard,true);
+document.addEventListener('click',captureCard,true);
+function morphClone(fromRect,toRect,src,done,targetSrc){
+  if(reduced||!fromRect||!toRect||!src){if(done)done();return;}
   document.querySelectorAll('.pv-morph-clone').forEach(function(el){el.remove();});
-  var prevVis=hideEl?hideEl.style.visibility:'';
-  if(hideEl)hideEl.style.visibility='hidden';
-  var c=document.createElement('img');c.src=src;c.className='pv-morph-clone';c.alt='';
+  var c=document.createElement('div');c.className='pv-morph-clone';
+  var a=document.createElement('img');a.src=src;a.alt='';
+  c.appendChild(a);
+  var b=null;
+  if(targetSrc&&targetSrc!==src){b=document.createElement('img');b.src=targetSrc;b.alt='';b.style.opacity='0';c.appendChild(b);}
   c.style.left=fromRect.left+'px';c.style.top=fromRect.top+'px';
   c.style.width=fromRect.width+'px';c.style.height=fromRect.height+'px';
   document.body.appendChild(c);
   var finished=false;
-  function finish(){
-    if(finished)return;finished=true;
-    if(hideEl)hideEl.style.visibility=prevVis;
-    c.remove();morphBusy=false;if(done)done();
-  }
-  /* Animate box size (object-fit:cover re-crops) instead of non-uniform
-     scale, so the cover never stretches; stay fully opaque until the
-     target is revealed in the same frame the clone is removed. */
+  function finish(){if(finished)return;finished=true;c.remove();if(done)done();}
   var anim=c.animate([
-    {left:fromRect.left+'px',top:fromRect.top+'px',width:fromRect.width+'px',height:fromRect.height+'px',opacity:1,borderRadius:'16px'},
-    {left:toRect.left+'px',top:toRect.top+'px',width:toRect.width+'px',height:toRect.height+'px',opacity:1,borderRadius:'16px'}
-  ],{duration:340,easing:'cubic-bezier(.22,.9,.28,1)',fill:'forwards'});
-  anim.onfinish=finish;
-  anim.oncancel=finish;
-  setTimeout(finish,500);
+    {left:fromRect.left+'px',top:fromRect.top+'px',width:fromRect.width+'px',height:fromRect.height+'px'},
+    {left:toRect.left+'px',top:toRect.top+'px',width:toRect.width+'px',height:toRect.height+'px'}
+  ],{duration:420,easing:'cubic-bezier(.22,.9,.28,1)',fill:'forwards'});
+  if(b)b.animate([{opacity:0,offset:0},{opacity:0,offset:.4},{opacity:1,offset:1}],{duration:420,easing:'ease',fill:'forwards'});
+  anim.onfinish=finish;anim.oncancel=finish;setTimeout(finish,620);
 }
-function detailCarouselTarget(pane){
-  return pane.querySelector('.carousel-item.active')||pane.querySelector('.carousel-item');
-}
+function detailTarget(pane){return pane.querySelector('.carousel-item.active')||pane.querySelector('.carousel-item');}
 if(typeof selectStreamer==='function'){
   var origSelect=selectStreamer;
   selectStreamer=function(id){
-    var wasOpen=document.getElementById('detailPane').classList.contains('open');
-    origSelect(id);
     var pane=document.getElementById('detailPane');
-    if(!wasOpen&&pane.classList.contains('open')&&lastCardRect&&lastCardKey===id){
-      pane.classList.add('pv-morphing');
-      requestAnimationFrame(function(){
-        var target=detailCarouselTarget(pane);
-        if(!target){pane.classList.remove('pv-morphing');return;}
-        morphClone(lastCardRect,target.getBoundingClientRect(),lastCardImg,function(){pane.classList.remove('pv-morphing');},target);
-      });
-    }
+    var wasOpen=pane.classList.contains('open');
+    var doMorph=!reduced&&!morphBusy&&!wasOpen&&lastCardRect&&lastCardKey===id&&lastCardImg;
+    if(doMorph){morphBusy=true;pane.classList.add('pv-morphing');}
+    origSelect(id);
+    if(!doMorph)return;
+    if(!pane.classList.contains('open')){pane.classList.remove('pv-morphing');morphBusy=false;return;}
+    requestAnimationFrame(function(){
+      var target=detailTarget(pane);
+      if(!target){pane.classList.remove('pv-morphing');morphBusy=false;return;}
+      var toRect=target.getBoundingClientRect();
+      var tImg=target.querySelector('img');morphClone(lastCardRect,toRect,lastCardImg,function(){
+        /* same frame: reveal detail with transitions still off, drop clone */
+        pane.classList.add('pv-morph-settle');
+        pane.classList.remove('pv-morphing');
+        void pane.offsetWidth;
+        requestAnimationFrame(function(){pane.classList.remove('pv-morph-settle');morphBusy=false;});
+      },tImg?tImg.currentSrc||tImg.src:'');
+    });
   };
 }
 if(typeof closeDetail==='function'){
   var origClose=closeDetail;
   closeDetail=function(){
     var pane=document.getElementById('detailPane');
-    var target=(pane&&pane.classList.contains('open'))?detailCarouselTarget(pane):null;
-    var fromRect=target?target.getBoundingClientRect():null;
     var card=lastCardKey?document.getElementById('card-'+lastCardKey):null;
     var cover=card?card.querySelector('.cover'):null;
+    var target=(pane&&pane.classList.contains('open'))?detailTarget(pane):null;
+    var doMorph=!reduced&&!morphBusy&&target&&cover&&lastCardImg;
+    if(!doMorph){origClose();return;}
+    morphBusy=true;
+    var fromRect=target.getBoundingClientRect();
+    var toRect=cover.getBoundingClientRect();
+    pane.classList.add('pv-morphing');
     origClose();
-    if(fromRect&&cover)morphClone(fromRect,cover.getBoundingClientRect(),lastCardImg);
+    var fImg=target.querySelector('img');morphClone(fromRect,toRect,fImg?fImg.currentSrc||fImg.src:lastCardImg,function(){
+      pane.classList.remove('pv-morphing','closing');
+      morphBusy=false;
+    },lastCardImg);
   };
 }
 
