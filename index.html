@@ -1113,15 +1113,14 @@ html::after {
 .filter-chip.is-active:hover { background: var(--y2k-sky); }
 
 /* 主播卡：白色視窗卡＋像素硬陰影
-   tilt 割裂感修復（第三輪）：前兩輪修了分層錯動與 focus outline，
-   但使用者 Edge 實機在 tilt 動態中四角仍見黑色實線、靜止消失——
-   是 box-shadow 在 3D transform 動畫中被 GPU 逐幀重繪/光柵化的邊緣問題
-   （且 JS 內嵌 transition 只寫 transform，會蓋掉 CSS 的 box-shadow
-   transition，陰影在 tilt 進出時瞬間跳變 5px↔9/12px）。
-   徹底換做法：卡面與硬陰影改為實體偽元素層——::before 是卡面
-   （白底＋墨邊＋圓角）、::after 是同圓角的陰影色塊，兩者都是
-   合成層、隨卡片 transform 一起傾斜，動態中不重繪 box-shadow。
-   tilt 時陰影位移縮小並微模糊柔化直邊，靜止恢復銳利硬陰影。 */
+   tilt 黑實線修復（第四輪）：前三輪修了分層錯動、focus outline，
+   並把 box-shadow 換成實體偽元素陰影色塊，但使用者 Edge 實機在
+   tilt 動態中四角仍見黑色實線段——只要動態中還存在「有直邊的
+   深色形狀」（硬陰影色塊、2px 墨邊），GPU 光柵化就可能露線。
+   最徹底做法：tilt 期間完全移除外圍實線來源——陰影色塊化成
+   大模糊柔光（無直邊）、卡面與封面墨邊同步淡化；靜止才恢復
+   銳利硬陰影與墨邊，陰影回歸加延遲、等卡片回彈結束才淡入，
+   進出 tilt 全程看不到黑色實線段。 */
 .streamer-card {
   background: transparent;
   border: 2px solid transparent;
@@ -1138,29 +1137,47 @@ html::after {
   background: var(--surface);
   border: 2px solid var(--y2k-ink);
   border-radius: 16px;
+  transition: border-color .45s ease .25s;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+}
+/* tilt 中墨邊淡化：外圍不留深色實線（focus/選取的粉邊在下方覆蓋） */
+.streamer-card.tilting::before {
+  border-color: rgba(55, 36, 94, .28);
+  transition: border-color .18s ease;
 }
 .streamer-card::after {
   content: ""; position: absolute; inset: -2px; z-index: -2;
   background: rgba(55, 36, 94, .85);
   border-radius: 16px;
   transform: translate(5px, 5px);
-  transition: transform .3s ease, filter .3s ease, background-color .3s ease;
+  /* 回歸靜止時延遲淡入：等卡片回彈（.6s）大致結束，
+     回彈動態中陰影仍是柔光、不露直邊 */
+  transition: transform .45s ease .25s, filter .45s ease .25s,
+    background-color .45s ease .25s, opacity .45s ease .25s;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   pointer-events: none;
 }
+/* tilt 中硬陰影完全化成大模糊柔光：無直邊、無實線段，
+   只剩一團淡紫光暈襯托浮起感；進入 tilt 立即柔化（無延遲） */
 .streamer-card.tilting::after {
-  transform: translate(7px, 9px);
-  background: rgba(55, 36, 94, .55);
-  filter: blur(1.5px);
+  transform: translate(0, 18px) scale(.94);
+  background: rgba(55, 36, 94, .30);
+  filter: blur(26px);
+  opacity: .9;
+  transition: transform .22s ease, filter .22s ease,
+    background-color .22s ease, opacity .22s ease;
 }
 .streamer-card .cover {
   border: 2px solid var(--y2k-ink); border-radius: 12px;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  transition: box-shadow .25s ease;
+  transition: box-shadow .25s ease, border-color .45s ease .25s;
+}
+.streamer-card.tilting .cover {
+  border-color: rgba(55, 36, 94, .35);
+  transition: box-shadow .25s ease, border-color .18s ease;
 }
 .streamer-card:hover .cover { transform: none; box-shadow: none; }
 .streamer-card.tilting .cover { transform: none; box-shadow: none; }
@@ -1180,6 +1197,12 @@ html::after {
 .streamer-card:focus-visible::before, .streamer-card.selected::before {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 2px var(--accent);
+}
+/* tilt 中連 focus/選取粉邊也柔化，動態中不留任何實線段 */
+.streamer-card.tilting:focus-visible::before,
+.streamer-card.tilting.selected::before {
+  border-color: rgba(229, 68, 155, .45);
+  box-shadow: inset 0 0 0 2px rgba(229, 68, 155, .35);
 }
 .streamer-card.selected .cover { box-shadow: none; }
 .live-pill { border: 2px solid var(--y2k-ink); border-radius: 999px; }
