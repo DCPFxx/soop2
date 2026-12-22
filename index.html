@@ -1481,6 +1481,8 @@ input.input-field:focus, textarea.input-field:focus {
 .mv-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; }
 .mv-toolbar .mv-note { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .mv-picker { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 12px; scrollbar-width: thin; }
+.mv-adult-help { background: #FFF; border: 2px solid var(--y2k-ink); border-radius: 16px; box-shadow: 4px 4px 0 rgba(55,36,94,.75); padding: 14px 18px; margin: 0 0 14px; font-size: 13px; line-height: 1.7; }
+.mv-adult-help ol { margin: 6px 0 0; padding-left: 20px; list-style: decimal; }
 .mv-pick {
   flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px;
   padding: 6px 12px 6px 7px; border-radius: 999px; cursor: pointer;
@@ -1774,7 +1776,22 @@ input.input-field:focus, textarea.input-field:focus {
     <button type="button" class="btn-ghost btn-sm" onclick="clearMultiview()">
       <span class="material-symbols-outlined text-[20px]">clear_all</span>清空
     </button>
-    <span class="mv-note">選 2–4 位直播中主播同時看，預設靜音，點喇叭開聲音（同時只有一格有聲）。SOOP 19+ 直播可能要在原站登入觀看。</span>
+    <button type="button" class="btn-ghost btn-sm" onclick="loginSoopForMultiview()">
+      <span class="material-symbols-outlined text-[20px]">login</span>登入 SOOP（19+）
+    </button>
+    <button type="button" class="btn-ghost btn-sm" aria-expanded="false" onclick="toggleMultiviewAdultHelp(this)">
+      <span class="material-symbols-outlined text-[20px]">help</span>19+ 看不了？
+    </button>
+    <span class="mv-note">選 2–4 位直播中主播同時看，預設靜音，點喇叭開聲音（同時只有一格有聲）。</span>
+  </div>
+  <div id="mvAdultHelp" class="mv-adult-help hidden" role="note">
+    <p class="font-bold">SOOP 19+ 直播在多視窗看的步驟</p>
+    <ol>
+      <li>先確認你的 SOOP 帳號已完成成年／實名驗證（每年需續驗；沒驗證的帳號在原站也看不了）。</li>
+      <li>按上方「登入 SOOP（19+）」，在跳出的 SOOP 官方視窗登入，登入後關閉視窗，這裡會自動重新載入 SOOP 格子。</li>
+      <li>Firefox 若仍顯示 Age Restriction：點網址列左邊的盾牌圖示，把本站的「加強型追蹤保護」關閉（只對本站生效），再重新整理。Firefox 預設把跨站登入 cookie 分隔開，所以在 SOOP 原站登入不會自動帶進多視窗。</li>
+      <li>Chrome／Edge 若仍不行：SOOP 登入 cookie 本身不允許跨站帶入，社群多視窗站是靠擴充功能／userscript 修 cookie 才能登入；或改用 Firefox 加上一步的例外。</li>
+    </ol>
   </div>
   <div class="mv-picker" id="mvPicker" aria-label="直播中主播，點選加入或移除多視窗"></div>
   <div class="mv-empty" id="mvEmpty">
@@ -5568,6 +5585,34 @@ function switchMultiviewPlatform(cardKey) {
   item._mvPlatform = mvPlatformFor(item) === 'soop' ? 'twitch' : 'soop';
   mvBuiltSig = '';
   renderMultiviewCells();
+}
+
+/* 19+：SOOP 登入 cookie 不是 SameSite=None，跨站 iframe 帶不到原站
+ * 登入態（Firefox TCP 又把 cookie 依本站分隔）。流程：跳出 SOOP 官方
+ * 登入視窗讓使用者用自己已成年驗證的帳號登入，關閉後重載 SOOP 格子；
+ * Firefox 仍被擋時需對本站關閉加強型追蹤保護（見說明面板）。 */
+function loginSoopForMultiview() {
+  const popup = window.open('https://login.sooplive.com/afreeca/login.php',
+    'soop2-soop-login', 'popup,width=520,height=640');
+  if (!popup) {
+    showToast('登入視窗被瀏覽器擋下，請允許本站彈出視窗後再試', 'error');
+    return;
+  }
+  showToast('在跳出的 SOOP 視窗登入，登入後關閉視窗會自動重新載入');
+  const timer = setInterval(() => {
+    if (!popup.closed) return;
+    clearInterval(timer);
+    document.querySelectorAll('.mv-player iframe[data-mv-platform="soop"]')
+      .forEach(frame => { frame.src = frame.src; });
+    showToast('已重新載入 SOOP 格子；若仍顯示 Age Restriction，點「19+ 看不了？」看步驟');
+  }, 600);
+}
+
+function toggleMultiviewAdultHelp(btn) {
+  const panel = document.getElementById('mvAdultHelp');
+  if (!panel) return;
+  const open = panel.classList.toggle('hidden') === false;
+  if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 
 async function copyMultiviewLink() {
