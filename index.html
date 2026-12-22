@@ -1147,7 +1147,20 @@ html::after {
 .streamer-card:hover .card-title { color: var(--accent-strong); }
 .streamer-card.is-offline .cover > img { filter: saturate(.55) brightness(.92); }
 .streamer-card.is-offline:hover .cover > img { filter: saturate(.9) brightness(1); }
-.streamer-card.selected { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* tilt 左上角 L 形黑線修復：卡片點擊後取得 focus，:focus-visible 的
+   outline（深紫 3px + offset 2px）在圓角卡外多畫一圈矩形線，
+   上/左兩邊最明顯、右/下被硬陰影蓋住，看起來像直角割裂。
+   改用跟隨 border-radius 的 box-shadow ring 取代 outline，
+   選取/鍵盤焦點提示保留，tilt 時與硬陰影同層一起傾斜。 */
+.streamer-card:focus, .streamer-card:focus-visible, .streamer-card.selected {
+  outline: none;
+}
+.streamer-card:focus-visible, .streamer-card.selected {
+  box-shadow: 0 0 0 3px var(--accent), var(--y2k-hard);
+}
+.streamer-card.tilting:focus-visible, .streamer-card.tilting.selected {
+  box-shadow: 0 0 0 3px var(--accent), 9px 12px 0 rgba(55, 36, 94, .8);
+}
 .streamer-card.selected .cover { box-shadow: none; }
 .live-pill { border: 2px solid var(--y2k-ink); border-radius: 999px; }
 .offline-pill { background: rgba(255,251,255,.92); color: var(--muted); border: 2px solid var(--y2k-ink); border-radius: 999px; }
@@ -1190,6 +1203,11 @@ input.input-field:focus, textarea.input-field:focus {
   border-radius: 14px !important;
   box-shadow: 4px 4px 0 rgba(55,36,94,.75);
   background: #FFF;
+}
+/* 同卡片：focus outline 矩形線改圓角 ring，避免 hover/focus 時割裂 */
+.gallery-thumb:focus, .gallery-thumb:focus-visible { outline: none; }
+.gallery-thumb:focus-visible {
+  box-shadow: 0 0 0 3px var(--accent), 4px 4px 0 rgba(55,36,94,.75);
 }
 .gallery-section .badge-soop, .gallery-section .badge-twitch, .gallery-section .badge-panda {
   background: #FFF; border: 2px solid var(--y2k-ink); border-radius: 999px;
