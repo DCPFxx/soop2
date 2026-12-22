@@ -5647,5 +5647,13 @@ if(fine&&hoverable&&!reduced){
 })();
 </script>
 
+
+<style>
+/* 篩選按鈕快速按黑實線修復：active 縮放時硬陰影側邊在 Firefox 露直線段，
+   改按下位移＋陰影同步縮小，合成層隔離；滑鼠 focus 不畫外框，鍵盤 focus-visible 保留 */
+.filter-chip{transform:translateZ(0);backface-visibility:hidden;transition:background .15s ease,color .15s ease,transform .1s ease,box-shadow .1s ease}
+.filter-chip:active{transform:translate(1px,1px) scale(.98) translateZ(0);box-shadow:1px 1px 0 rgba(55,36,94,.7)}
+.filter-chip:focus:not(:focus-visible){outline:none}
+</style>
 </body>
 </html>
