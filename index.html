@@ -1155,39 +1155,39 @@ html::after {
   transition: opacity .07s linear, visibility 0s linear .07s;
 }
 
-/* 直播中流光外框（預覽，柔光版）：硬陰影換成粉紫藍柔光，
-   未直播維持硬陰影，一眼區隔。使用者回饋濃度夠但太硬，
-   故降飽和改粉彩色、邊框 blur 柔邊、光暈擴散加大更淡、
-   流動放慢（8s）、星點減弱，整體像柔光呼吸而非硬邊霓虹。
+/* 直播中流光外框（預覽，中濃度柔光版）：硬陰影換成粉紫藍流光，
+   未直播維持硬陰影，一眼區隔。使用者回饋：首版太硬、柔光版太淡
+   看不出開台，故取中間——提高飽和與光暈濃度/範圍讓直播卡跳出來，
+   但保留 blur 柔邊與慢流動（6s），不回到硬邊霓虹。
    ::after 以 @property 角度旋轉 conic-gradient（直播卡數量有限），
    hover/tilt 時跟著卡片一起傾斜，外圍無深色形狀，
    Firefox 不露黑實線。 */
 @property --live-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
 @keyframes y2k-live-flow { to { --live-angle: 360deg; } }
-@keyframes y2k-live-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+@keyframes y2k-live-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
 .streamer-card.is-live::after {
-  inset: -10px;
-  border-radius: 24px;
+  inset: -12px;
+  border-radius: 26px;
   background-image:
-    radial-gradient(circle, rgba(255,255,255,.45) .9px, rgba(255,255,255,0) 1.6px),
-    conic-gradient(from var(--live-angle), #F6B8D0, #FAD3E4, #DCD2F7, #BFE0F5, #BDEBE2, #F7E7B4, #FAD3E4, #F6B8D0);
-  background-size: 26px 26px, cover;
+    radial-gradient(circle, rgba(255,255,255,.75) 1px, rgba(255,255,255,0) 1.8px),
+    conic-gradient(from var(--live-angle), #FF7FB4, #FFA8CC, #B794F6, #7FC4F2, #5FD8BE, #FFCE54, #FFA8CC, #FF7FB4);
+  background-size: 22px 22px, cover;
   transform: none;
-  opacity: .88;
+  opacity: 1;
   visibility: visible;
-  filter: blur(3px) saturate(.9);
-  box-shadow: 0 0 26px rgba(244, 168, 200, .5), 0 0 52px rgba(168, 205, 240, .35);
-  animation: y2k-live-flow 8s linear infinite;
+  filter: blur(2.5px) saturate(1.3);
+  box-shadow: 0 0 14px rgba(255, 95, 165, .65), 0 0 34px rgba(255, 120, 185, .75), 0 0 68px rgba(140, 170, 255, .55);
+  animation: y2k-live-flow 6s linear infinite;
   transition: opacity .45s ease, box-shadow .45s ease;
 }
 .streamer-card.is-live:hover::after, .streamer-card.is-live.tilting::after {
-  opacity: .82;
+  opacity: .96;
   visibility: visible;
-  filter: blur(4px) saturate(.9);
-  box-shadow: 0 0 30px rgba(244, 168, 200, .42), 0 0 60px rgba(168, 205, 240, .3);
+  filter: blur(3px) saturate(1.25);
+  box-shadow: 0 0 16px rgba(255, 95, 165, .6), 0 0 38px rgba(255, 120, 185, .68), 0 0 76px rgba(140, 170, 255, .5);
   transition: opacity .2s ease, box-shadow .2s ease;
 }
-.streamer-card.is-live .live-pill { animation: y2k-live-pulse 2.6s ease-in-out infinite; }
+.streamer-card.is-live .live-pill { animation: y2k-live-pulse 2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   .streamer-card.is-live::after, .streamer-card.is-live .live-pill { animation: none; }
 }
