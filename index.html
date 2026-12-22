@@ -2373,7 +2373,7 @@ function ensureLiveTitleTranslations() {
       if (gasDict && Object.keys(gasDict).length) {
         try { localStorage.setItem(LIVE_TITLE_GAS_CACHE_KEY, JSON.stringify(gasDict)); } catch (e) {}
       }
-      if (changed && streamers.length) renderCards(false);
+      if (changed && streamers.length) requestCardRender(false);
       return liveTitleTranslations;
     })
     .catch(() => liveTitleTranslations);
@@ -2490,6 +2490,28 @@ function toggleCaption(btn) {
 }
 let renderedStreamersSig = '';
 let renderedIgSig = '';
+/* 卡片重渲染批次協調：首次載入與手動更新期間，三平台狀態、IG
+ * 貼文、直播標題翻譯字典會在不同時間回來，各自重渲染就會閃
+ * 三次重新排版。載入期間先扣住重渲染請求（hold），全部到齊
+ * 後合併成一次；等待期間保留舊畫面（或骨架屏）不清空。 */
+let cardRenderHold = 0;
+let heldCardRender = false;
+let heldCardRenderAnimate = false;
+function requestCardRender(animate = false) {
+  if (cardRenderHold > 0) {
+    heldCardRender = true;
+    heldCardRenderAnimate = heldCardRenderAnimate || animate;
+    return;
+  }
+  renderCards(animate);
+}
+function flushHeldCardRender() {
+  if (cardRenderHold > 0 || !heldCardRender) return;
+  heldCardRender = false;
+  const animate = heldCardRenderAnimate;
+  heldCardRenderAnimate = false;
+  if (streamers.length) renderCards(animate);
+}
 
 /* 卡片重渲染判斷用的簽名：觀看人數與直播縮圖網址幾乎每次輪詢
  * 都會變，若算進簽名，每 45 秒就會整批重建卡片（hover tilt 被
@@ -2711,13 +2733,21 @@ async function loadStreamers(forceRefresh = false, isPoll = false) {
     closeDetail();
     igIndexPromise = null;
   }
-  // IG 貼文與三平台狀態平行抓，不等列表渲染完才開始。
-  ensureIgIndex();
+  // IG 貼文、翻譯字典與三平台狀態平行抓，不等列表渲染完才開始。
+  const auxPromise = Promise.allSettled([
+    ensureIgIndex(),
+    ensureLiveTitleTranslations()
+  ]);
   startLiveStatusPolling();
 
-  /* 三平台各自回來就先更新哪個平台，不等最慢的那個：
-   * 先前 Promise.all 要等三邊全到（實測最慢約 5 秒）才渲染，
-   * 現在最快的平台（約 2 秒）回來就先反映狀態。 */
+  /* 一律等三平台都回來才套用一次（首次載入、手動更新、輪詢
+   * 皆然）：先前逐平台套用，三邊依序回來就連續重建卡片三次
+   * （畫面閃三次、重新排版、進場動畫重播）。IG 與翻譯字典的
+   * 重渲染請求在載入期間先扣住，最後合併成同一次渲染。
+   * 等待期間保留快取舊畫面（無快取則骨架屏）不清空。 */
+  const hadExistingCards = streamers.length > 0;
+  const batchApply = true;
+  cardRenderHold++;
   const platformLists = { soop: null, twitch: null, panda: null };
   const platformErrors = { twitch: '', panda: '' };
   let checkedAt = null;
@@ -2757,7 +2787,7 @@ async function loadStreamers(forceRefresh = false, isPoll = false) {
     const sig = streamersRenderSig(streamers);
     if (sig !== renderedStreamersSig) {
       renderedStreamersSig = sig;
-      renderCards(!hadCache && !isPoll);
+      requestCardRender(!hadCache && !isPoll && !hadExistingCards);
     } else {
       /* 結構沒變（只有觀看人數等小欄位變動）：就地更新數字，
        * 不重建卡片，hover tilt 與 LIVE 呼吸不被打斷。 */
@@ -2788,7 +2818,7 @@ async function loadStreamers(forceRefresh = false, isPoll = false) {
             platform: 'soop',
             cardKey: 'soop:' + item.content
           }));
-        if (!isPoll) applyPlatformData(); /* 輪詢等三平台都回來才套用一次，避免連續重建卡片 */
+        if (!batchApply) applyPlatformData(); /* 已有卡片時等三平台都回來才套用一次，避免連續重建卡片 */
       }),
       callServer('getAllTwitchStatus').then(response => {
         const ok = response && response.success !== false;
@@ -2803,11 +2833,11 @@ async function loadStreamers(forceRefresh = false, isPoll = false) {
                 cardKey: 'twitch:' + item.login
               }))
           : [];
-        if (!isPoll) applyPlatformData(); /* 輪詢等三平台都回來才套用一次，避免連續重建卡片 */
+        if (!batchApply) applyPlatformData(); /* 已有卡片時等三平台都回來才套用一次，避免連續重建卡片 */
       }).catch(error => {
         platformErrors.twitch = error && error.message ? error.message : String(error);
         platformLists.twitch = [];
-        if (!isPoll) applyPlatformData(); /* 輪詢等三平台都回來才套用一次，避免連續重建卡片 */
+        if (!batchApply) applyPlatformData(); /* 已有卡片時等三平台都回來才套用一次，避免連續重建卡片 */
       }),
       // PandaLive 查詢失敗不拖垮整個列表。
       callServer('getAllPandaStatus').then(response => {
@@ -2823,18 +2853,26 @@ async function loadStreamers(forceRefresh = false, isPoll = false) {
                 cardKey: 'panda:' + item.login
               }))
           : [];
-        if (!isPoll) applyPlatformData(); /* 輪詢等三平台都回來才套用一次，避免連續重建卡片 */
+        if (!batchApply) applyPlatformData(); /* 已有卡片時等三平台都回來才套用一次，避免連續重建卡片 */
       }).catch(error => {
         platformErrors.panda = error && error.message ? error.message : String(error);
         platformLists.panda = [];
-        if (!isPoll) applyPlatformData(); /* 輪詢等三平台都回來才套用一次，避免連續重建卡片 */
+        if (!batchApply) applyPlatformData(); /* 已有卡片時等三平台都回來才套用一次，避免連續重建卡片 */
       })
     ];
 
     const results = await Promise.allSettled(jobs);
-    /* 輪詢時三平台都回來才套用一次（上方各平台完成時不先套用），
-     * 一次輪詢最多重建一次卡片；首次載入仍是誰先回來誰先顯示。 */
-    if (isPoll && anySuccess) applyPlatformData();
+    /* 等 IG 與翻譯字典也到齊再套用，避免它們晚到又重排一次；
+     * 上限 4 秒，逾時先套用平台狀態，晚到的 IG/字典若真的有
+     * 新資料才補渲染一次（資料沒變不會請求重渲染）。 */
+    await Promise.race([
+      auxPromise,
+      new Promise(resolve => setTimeout(resolve, 4000))
+    ]);
+    /* 已有卡片時（手動更新／輪詢）三平台都回來才套用一次，
+     * 最多重建一次卡片，簽名沒變則只就地更新觀看人數；
+     * 首次載入仍是誰先回來誰先顯示。 */
+    if (batchApply && anySuccess) applyPlatformData();
     if (anySuccess) checkFavoriteLiveTransitions();
     if (!anySuccess) {
       const firstError = results.find(r => r.status === 'rejected');
@@ -2857,6 +2895,8 @@ async function loadStreamers(forceRefresh = false, isPoll = false) {
     loading.classList.add('hidden');
     btn.disabled = false;
     loadStreamersInFlight = false;
+    cardRenderHold = Math.max(0, cardRenderHold - 1);
+    flushHeldCardRender();
   }
 }
 
@@ -3145,7 +3185,7 @@ function ensureIgIndex() {
 
 function refreshFeaturedSurfaces() {
   if (streamers.length) {
-    renderCards(false);
+    requestCardRender(false);
     updateLiveStats();
   }
   if (galleryLoaded) {
