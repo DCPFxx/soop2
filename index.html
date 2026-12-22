@@ -2035,6 +2035,93 @@ function liveTitleZh(title) {
   if (!title) return '';
   return liveTitleTranslations[String(title).trim()] || '';
 }
+/* 瀏覽器本機翻譯備援：字典沒有的新標題，用訪客瀏覽器內建
+ * Translator API（Chrome/Edge 138+ 桌面版，模型在本機跑）即時翻
+ * 韓文/日文/英文 -> 繁中頂著；字典譯文永遠優先，補翻進字典後
+ * 自動換正確版。不支援的瀏覽器（如 Firefox）顯示原文，不報錯、
+ * 不卡載入、不呼叫任何外部翻譯 API。語言包未下載（downloadable）
+ * 時依規格需使用者手勢，等第一次點擊/按鍵才建立翻譯器。 */
+const BROWSER_ZH_CACHE_KEY = 'soop2-live-title-browser-zh-v1';
+let browserZhCache = {};
+try { browserZhCache = JSON.parse(localStorage.getItem(BROWSER_ZH_CACHE_KEY) || '{}') || {}; } catch (e) { browserZhCache = {}; }
+const browserZhPending = new Set();
+const browserTranslators = {};   /* sourceLanguage -> Promise<Translator|null> */
+const browserTranslatorWaitingGesture = new Set();
+function liveTitleBrowserZh(title) {
+  if (!title) return '';
+  return browserZhCache[String(title).trim()] || '';
+}
+function liveTitleDisplayZh(title) {
+  return liveTitleZh(title) || liveTitleBrowserZh(title);
+}
+function detectTitleSourceLanguage(title) {
+  if (/[\uAC00-\uD7A3\u1100-\u11FF]/.test(title)) return 'ko';
+  if (/[\u3040-\u30FF]/.test(title)) return 'ja';
+  if (/[A-Za-z]{3,}/.test(title) && !/[\u4E00-\u9FFF]/.test(title)) return 'en';
+  return '';
+}
+function getBrowserTranslator(sourceLanguage) {
+  if (browserTranslators[sourceLanguage]) return browserTranslators[sourceLanguage];
+  const options = { sourceLanguage, targetLanguage: 'zh-Hant' };
+  browserTranslators[sourceLanguage] = (async () => {
+    if (!('Translator' in window) || !window.Translator) return null;
+    let availability = 'unavailable';
+    try { availability = await window.Translator.availability(options); } catch (e) { return null; }
+    if (availability === 'unavailable') return null;
+    if (availability !== 'available' && !(navigator.userActivation && navigator.userActivation.isActive)) {
+      /* 語言包需下載：等使用者手勢再建立，先放棄本次（原文顯示） */
+      browserTranslatorWaitingGesture.add(sourceLanguage);
+      delete browserTranslators[sourceLanguage];
+      return null;
+    }
+    try {
+      return await window.Translator.create({
+        ...options,
+        monitor(m) { m.addEventListener('downloadprogress', () => {}); }
+      });
+    } catch (e) { return null; }
+  })();
+  return browserTranslators[sourceLanguage];
+}
+function applyBrowserZhToDom(title, translated) {
+  document.querySelectorAll('[data-live-title-original]').forEach(el => {
+    if (el.getAttribute('data-live-title-original') !== title) return;
+    if (liveTitleZh(title)) return; /* 字典優先，不覆蓋 */
+    el.textContent = translated;
+    el.setAttribute('title', title);
+  });
+}
+function queueBrowserTranslateLiveTitle(title) {
+  const key = String(title || '').trim();
+  if (!key || liveTitleZh(key) || browserZhCache[key] || browserZhPending.has(key)) return;
+  if (!('Translator' in window)) return; /* Firefox 等不支援：顯示原文 */
+  const sourceLanguage = detectTitleSourceLanguage(key);
+  if (!sourceLanguage) return;
+  browserZhPending.add(key);
+  getBrowserTranslator(sourceLanguage)
+    .then(translator => translator ? translator.translate(key) : '')
+    .then(translated => {
+      translated = String(translated || '').trim();
+      if (!translated || translated === key) return;
+      browserZhCache[key] = translated;
+      const keys = Object.keys(browserZhCache);
+      if (keys.length > 200) keys.slice(0, keys.length - 200).forEach(k => delete browserZhCache[k]);
+      try { localStorage.setItem(BROWSER_ZH_CACHE_KEY, JSON.stringify(browserZhCache)); } catch (e) {}
+      applyBrowserZhToDom(key, translated);
+    })
+    .catch(() => {})
+    .finally(() => browserZhPending.delete(key));
+}
+/* 語言包下載需手勢：第一次互動後重試等待中的標題 */
+['pointerdown', 'keydown'].forEach(evt => {
+  window.addEventListener(evt, () => {
+    if (!browserTranslatorWaitingGesture.size) return;
+    browserTranslatorWaitingGesture.clear();
+    document.querySelectorAll('[data-live-title-original]').forEach(el => {
+      queueBrowserTranslateLiveTitle(el.getAttribute('data-live-title-original'));
+    });
+  }, { passive: true });
+});
 function captionZhFor(post) {
   const id = String((post && (post.id || post.postId)) || '');
   if (!id) return '';
@@ -2869,7 +2956,8 @@ function renderCards(animate = true) {
       : item.platform === 'panda' ? 'PandaLive'
       : (getTwitchLogin(item) ? 'SOOP · Twitch' : 'SOOP');
     const liveTitle = isLive ? itemLiveTitle(item) : '';
-    const liveTitleZhText = liveTitleZh(liveTitle);
+    const liveTitleZhText = liveTitleDisplayZh(liveTitle);
+    if (liveTitle && !liveTitleZhText) queueBrowserTranslateLiveTitle(liveTitle);
     const cardTitle = liveTitleZhText || liveTitle || nickname;
     const metaLine = isLive
       ? escapeHtml(nickname) + ' · ' + platformLabel +
@@ -2900,7 +2988,7 @@ function renderCards(animate = true) {
         <div class="card-info">
           ${renderAvatar(item, 'card')}
           <div class="card-text">
-            <h3 class="card-title"${liveTitleZhText ? ` title="${escapeAttr(liveTitle)}"` : ''}>${escapeHtml(cardTitle)}</h3>
+            <h3 class="card-title"${liveTitle ? ` data-live-title-original="${escapeAttr(liveTitle)}"` : ''}${liveTitleZhText ? ` title="${escapeAttr(liveTitle)}"` : ''}>${escapeHtml(cardTitle)}</h3>
             <div class="card-meta">${metaLine}</div>
           </div>
         </div>
@@ -3479,6 +3567,9 @@ function selectStreamer(id) {
   const anyLive = isItemLive(item);
 
   const detailStatus = document.getElementById('detailStatus');
+  if (anyLive && itemLiveTitle(item) && !liveTitleDisplayZh(itemLiveTitle(item))) {
+    queueBrowserTranslateLiveTitle(itemLiveTitle(item));
+  }
 
   if (anyLive) {
     detailStatus.innerHTML = `
@@ -3491,8 +3582,8 @@ function selectStreamer(id) {
           <span>${itemViewerCount(item).toLocaleString()} 人觀看</span>
         </div>
         ${itemLiveTitle(item) ? `
-          <div class="detail-status-title" title="${escapeAttr(itemLiveTitle(item))}">
-            ${escapeHtml(liveTitleZh(itemLiveTitle(item)) || itemLiveTitle(item))}
+          <div class="detail-status-title" data-live-title-original="${escapeAttr(itemLiveTitle(item))}" title="${escapeAttr(itemLiveTitle(item))}">
+            ${escapeHtml(liveTitleDisplayZh(itemLiveTitle(item)) || itemLiveTitle(item))}
           </div>` : ''}
       </div>`;
   } else {
