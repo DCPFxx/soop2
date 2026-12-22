@@ -1246,6 +1246,13 @@ html::after {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
+/* 標題單行省略（太長以 ... 結尾），主播名在下一行 meta */
+.card-title {
+  display: block; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; overflow-wrap: normal;
+}
+/* 輪播主圖放大溢出牆面，下方來源文字下移避免被遮擋 */
+.carousel-source { margin-top: 30px; position: relative; z-index: 1; }
 /* 主播名可讀性：資訊區白底墨邊小卡＋近黑深色，粗細字級維持原本 */
 .card-info {
   background: rgba(255,251,255,.94); border: 2px solid var(--y2k-ink);
