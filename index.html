@@ -3044,6 +3044,9 @@ function normalizeIgPost(post, knownIds) {
     if (publishedAt === '') publishedAt = normalizeIgTimestamp(value);
   });
   const readValue = post.read;
+  // 加入本站後端的時間（監控推送時間），與貼文發文時間分開保留；
+  // 通知排序用它讓剛推送進來的舊貼文也能排在未讀最前面。
+  const addedAt = normalizeIgTimestamp(post.addedAt || post.createdAt);
   return {
     id: post.id !== null && post.id !== undefined && post.id !== ''
       ? post.id
@@ -3054,6 +3057,7 @@ function normalizeIgPost(post, knownIds) {
     postUrl: normalizeIgPostUrl(post.postUrl || post.url || '',
       post.id || post.postId || '', knownIds),
     publishedAt: publishedAt,
+    addedAt: addedAt,
     caption: String(post.caption || ''),
     type: String(post.type || ''),
     read: readValue === true || readValue === 1 ||
@@ -3874,6 +3878,21 @@ async function loadInstagramFeed(forceRefresh = false) {
     igPosts = rawIgPosts
       .map(post => normalizeIgPost(post, knownIgIds))
       .filter(post => post !== null);
+    // 通知列表：未讀置頂（依加入後端時間新到舊），已讀維持後端
+    // 發文時間新到舊。監控補進來的舊貼文發文日期較早，若只依
+    // 發文時間排會被埋在中段，徽章有未讀卻在列表上方看不到。
+    igPosts = igPosts
+      .map((post, index) => ({ post: post, index: index }))
+      .sort((a, b) => {
+        if (a.post.read !== b.post.read) return a.post.read ? 1 : -1;
+        if (!a.post.read) {
+          const addedDiff = (Number(b.post.addedAt) || 0) -
+            (Number(a.post.addedAt) || 0);
+          if (addedDiff) return addedDiff;
+        }
+        return a.index - b.index;
+      })
+      .map(entry => entry.post);
 
     if (!unreadOnly) {
       igIndex = buildIgIndex(igPosts);
