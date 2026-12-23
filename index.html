@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SOOP 主播列表 ★</title>
 
-<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="dns-prefetch" href="https://scontent.cdninstagram.com">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,30 +16,189 @@
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 
-<script>
-tailwind.config = {
-  theme: {
-    extend: {
-      fontFamily: { sans: ['"Pretendard Variable"', 'Pretendard', '"Noto Sans TC"', 'system-ui', 'sans-serif'],
-        display: ['"Pretendard Variable"', 'Pretendard', '"Noto Sans TC"', 'system-ui', 'sans-serif'] },
-      animation: {
-        'fade-in-up': 'fadeInUp .35s ease-out forwards',
-        'breathe': 'breathe 1.8s infinite ease-in-out'
-      },
-      keyframes: {
-        fadeInUp: {
-          '0%': { opacity: '0', transform: 'translate3d(0, 12px, 0)' },
-          '100%': { opacity: '1', transform: 'translate3d(0, 0, 0)' }
-        },
-        breathe: {
-          '0%,100%': { transform: 'scale(.8)', opacity: '.55' },
-          '50%': { transform: 'scale(1.15)', opacity: '1' }
-        }
-      }
-    }
-  }
-};
-</script>
+
+<style>
+/* ===== Local utilities replacing Tailwind Play CDN (audit round 3, 2026-12-23) =====
+   盤點 HTML class + JS 模板/classList 動態 class 後，實際用到的 Tailwind utility
+   手寫成本地 CSS（值依 Tailwind v3 預設 scale 與原 tailwind.config）。
+   放在主自訂 style 之前，維持原本「utility 在下、自訂元件覆蓋在上」的優先序。
+   含最小 preflight 等效規則（原本由 CDN 注入）：margin reset、表單字體繼承、
+   img/video block、border 預設等，避免移除 CDN 後跑版。 */
+/* --- minimal preflight equivalents --- */
+*, ::before, ::after { box-sizing: border-box; border-width: 0; border-style: solid; border-color: #e5e7eb; }
+html { line-height: 1.5; -webkit-text-size-adjust: 100%; tab-size: 4;
+  font-family: "Pretendard Variable", Pretendard, "Noto Sans TC", system-ui, sans-serif; }
+body { margin: 0; line-height: inherit; }
+hr { height: 0; color: inherit; border-top-width: 1px; }
+abbr:where([title]) { text-decoration: underline dotted; }
+h1, h2, h3, h4, h5, h6 { font-size: inherit; font-weight: inherit; }
+a { color: inherit; text-decoration: inherit; }
+b, strong { font-weight: bolder; }
+code, kbd, samp, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 1em; }
+small { font-size: 80%; }
+sub, sup { font-size: 75%; line-height: 0; position: relative; vertical-align: baseline; }
+sub { bottom: -0.25em; } sup { top: -0.5em; }
+table { text-indent: 0; border-color: inherit; border-collapse: collapse; }
+button, input, optgroup, select, textarea { font-family: inherit; font-feature-settings: inherit;
+  font-variation-settings: inherit; font-size: 100%; font-weight: inherit; line-height: inherit;
+  letter-spacing: inherit; color: inherit; margin: 0; padding: 0; }
+button, select { text-transform: none; }
+button, input:where([type='button']), input:where([type='reset']), input:where([type='submit']) {
+  -webkit-appearance: button; background-color: transparent; background-image: none; }
+:-moz-focusring { outline: auto; }
+:-moz-ui-invalid { box-shadow: none; }
+progress { vertical-align: baseline; }
+::-webkit-inner-spin-button, ::-webkit-outer-spin-button { height: auto; }
+[type='search'] { -webkit-appearance: textfield; outline-offset: -2px; }
+::-webkit-search-decoration { -webkit-appearance: none; }
+::-webkit-file-upload-button { -webkit-appearance: button; font: inherit; }
+summary { display: list-item; }
+blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre { margin: 0; }
+fieldset { margin: 0; padding: 0; }
+legend { padding: 0; }
+ol, ul, menu { list-style: none; margin: 0; padding: 0; }
+dialog { padding: 0; }
+textarea { resize: vertical; }
+input::placeholder, textarea::placeholder { opacity: 1; color: #9ca3af; }
+button, [role='button'] { cursor: pointer; }
+:disabled { cursor: default; }
+img, svg, video, canvas, audio, iframe, embed, object { display: block; vertical-align: middle; }
+img, video { max-width: 100%; height: auto; }
+[hidden] { display: none; }
+/* forms plugin 等效（原 ?plugins=forms）：checkbox 基礎外觀，其餘欄位由 .input-field 覆蓋 */
+[type='checkbox'] { -webkit-appearance: none; appearance: none; padding: 0; print-color-adjust: exact;
+  display: inline-block; vertical-align: middle; background-origin: border-box; user-select: none;
+  flex-shrink: 0; height: 1rem; width: 1rem; color: #2563eb; background-color: #fff;
+  border-color: #6b7280; border-width: 1px; border-radius: 0; }
+[type='checkbox']:checked { background-color: currentColor; background-size: 100% 100%;
+  background-position: center; background-repeat: no-repeat;
+  background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='white' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3e%3c/svg%3e"); }
+/* --- layout --- */
+.absolute { position: absolute; }
+.relative { position: relative; }
+.block { display: block; }
+.flex { display: flex; }
+.grid { display: grid; }
+.flex-1 { flex: 1 1 0%; }
+.flex-col { flex-direction: column; }
+.flex-wrap { flex-wrap: wrap; }
+.shrink-0 { flex-shrink: 0; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.justify-center { justify-content: center; }
+.grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+.gap-1 { gap: 0.25rem; } .gap-2 { gap: 0.5rem; } .gap-3 { gap: 0.75rem; } .gap-4 { gap: 1rem; }
+.gap-x-4 { column-gap: 1rem; } .gap-y-6 { row-gap: 1.5rem; }
+.z-30 { z-index: 30; }
+.pointer-events-none { pointer-events: none; }
+.select-none { user-select: none; }
+.cursor-grab { cursor: grab; }
+.cursor-pointer { cursor: pointer; }
+.antialiased { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+/* --- sizing --- */
+.w-full { width: 100%; } .w-2\.5 { width: 0.625rem; }
+.h-full { height: 100%; } .h-5 { height: 1.25rem; } .h-2\.5 { height: 0.625rem; }
+.min-h-screen { min-height: 100vh; }
+.min-h-\[40px\] { min-height: 40px; }
+.min-h-\[120px\] { min-height: 120px; }
+.min-w-0 { min-width: 0; }
+.min-w-\[20px\] { min-width: 20px; }
+.max-w-md { max-width: 28rem; }
+.max-w-2xl { max-width: 42rem; }
+.max-w-\[1560px\] { max-width: 1560px; }
+/* --- spacing --- */
+.mx-auto { margin-left: auto; margin-right: auto; }
+.mt-1 { margin-top: 0.25rem; } .mt-2 { margin-top: 0.5rem; } .mt-4 { margin-top: 1rem; }
+.mt-5 { margin-top: 1.25rem; } .mt-8 { margin-top: 2rem; }
+.-mt-6 { margin-top: -1.5rem; }
+.mb-1 { margin-bottom: 0.25rem; } .mb-1\.5 { margin-bottom: 0.375rem; }
+.mb-2 { margin-bottom: 0.5rem; } .mb-3 { margin-bottom: 0.75rem; }
+.mb-4 { margin-bottom: 1rem; } .mb-5 { margin-bottom: 1.25rem; }
+.mb-6 { margin-bottom: 1.5rem; } .mb-8 { margin-bottom: 2rem; }
+.space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem; }
+.space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
+.space-y-5 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.25rem; }
+.space-y-8 > :not([hidden]) ~ :not([hidden]) { margin-top: 2rem; }
+.space-y-14 > :not([hidden]) ~ :not([hidden]) { margin-top: 3.5rem; }
+.p-5 { padding: 1.25rem; } .p-6 { padding: 1.5rem; }
+.pt-4 { padding-top: 1rem; } .pb-10 { padding-bottom: 2.5rem; } .pb-14 { padding-bottom: 3.5rem; }
+.px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+.px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+.px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+.px-4 { padding-left: 1rem; padding-right: 1rem; }
+.px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+.py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+.py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+.py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+.-top-1\.5 { top: -0.375rem; } .-top-9 { top: -2.25rem; }
+.-right-1\.5 { right: -0.375rem; } .right-2 { right: 0.5rem; }
+/* --- typography --- */
+.font-sans { font-family: "Pretendard Variable", Pretendard, "Noto Sans TC", system-ui, sans-serif; }
+.font-medium { font-weight: 500; } .font-semibold { font-weight: 600; }
+.font-bold { font-weight: 700; } .font-extrabold { font-weight: 800; }
+.text-xs { font-size: 0.75rem; line-height: 1rem; }
+.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+.text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+.text-2xl { font-size: 1.5rem; line-height: 2rem; }
+.text-\[11px\] { font-size: 11px; } .text-\[14px\] { font-size: 14px; }
+.text-\[16px\] { font-size: 16px; } .text-\[20px\] { font-size: 20px; }
+.text-\[40px\] { font-size: 40px; }
+.text-center { text-align: center; }
+.text-white { color: #fff; }
+.text-\[var\(--accent-ink\)\] { color: var(--accent-ink); }
+.leading-none { line-height: 1; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.whitespace-nowrap { white-space: nowrap; }
+.whitespace-pre-wrap { white-space: pre-wrap; }
+.underline { text-decoration-line: underline; }
+.underline-offset-4 { text-underline-offset: 4px; }
+/* --- visual --- */
+.bg-white { background-color: #fff; }
+.bg-\[var\(--live\)\] { background-color: var(--live); }
+.bg-\[var\(--accent-strong\)\] { background-color: var(--accent-strong); }
+.border { border-width: 1px; }
+.rounded { border-radius: 0.25rem; }
+.rounded-full { border-radius: 9999px; }
+.shadow-md { box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1); }
+.opacity-0 { opacity: 0; } .opacity-50 { opacity: 0.5; }
+.transition-opacity { transition-property: opacity; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms; }
+.duration-200 { transition-duration: 200ms; }
+.animate-fade-in-up { animation: fadeInUp .35s ease-out forwards; }
+.animate-breathe { animation: breathe 1.8s infinite ease-in-out; }
+@keyframes fadeInUp { 0% { opacity: 0; transform: translate3d(0, 12px, 0); } 100% { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes breathe { 0%, 100% { transform: scale(.8); opacity: .55; } 50% { transform: scale(1.15); opacity: 1; } }
+/* --- variants --- */
+.hover\:bg-surface-2:hover { background-color: var(--surface-2); }
+.group:hover .group-hover\:opacity-100 { opacity: 1; }
+@media (min-width: 480px) {
+  .min-\[480px\]\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 640px) {
+  .sm\:flex-row { flex-direction: row; }
+  .sm\:p-6 { padding: 1.5rem; }
+  .sm\:p-8 { padding: 2rem; }
+  .sm\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+  .sm\:w-44 { width: 11rem; }
+}
+@media (min-width: 768px) {
+  .md\:flex-row { flex-direction: row; }
+  .md\:items-start { align-items: flex-start; }
+  .md\:justify-between { justify-content: space-between; }
+  .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .md\:col-span-2 { grid-column: span 2 / span 2; }
+  .md\:col-span-3 { grid-column: span 3 / span 3; }
+}
+@media (min-width: 1024px) {
+  .lg\:flex-row { flex-direction: row; }
+  .lg\:items-center { align-items: center; }
+  .lg\:px-8 { padding-left: 2rem; padding-right: 2rem; }
+}
+@media (min-width: 1280px) {
+  .xl\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+</style>
 
 <style>
 /* ============================================================
@@ -216,7 +376,7 @@ input.input-field:focus, textarea.input-field:focus {
 .brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; min-width: 0; }
 .brand-mark {
   width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0;
-  background: var(--soop); color: #FFFFFF;
+  background: var(--soop); color: var(--y2k-white);
   display: flex; align-items: center; justify-content: center;
   font-size: 18px; font-weight: 800; line-height: 1;
 }
@@ -354,7 +514,7 @@ input.input-field:focus, textarea.input-field:focus {
 .live-pill {
   display: inline-flex; align-items: center;
   padding: 3px 7px; border-radius: 4px;
-  background: var(--live); color: #FFFFFF;
+  background: var(--live); color: var(--y2k-white);
   font-size: 11px; font-weight: 800; letter-spacing: .05em; line-height: 1.3;
 }
 .offline-pill {
@@ -366,12 +526,12 @@ input.input-field:focus, textarea.input-field:focus {
 .badge-soop, .badge-twitch, .badge-panda {
   padding: 3px 7px; border-radius: 4px;
   font-size: 11px; font-weight: 800; letter-spacing: .02em; line-height: 1.3;
-  background: rgba(14, 15, 16, .72); color: #FFFFFF;
+  background: rgba(14, 15, 16, .72); color: var(--y2k-white);
   margin-left: auto;
 }
 .badge-soop { background: var(--soop); }
 .badge-twitch { background: #6441A5; }
-.badge-panda { background: #D6336C; }
+.badge-panda { background: var(--panda); }
 /* 圖片牆標題列的徽章不在縮圖上，改用色字小標 */
 .gallery-section .badge-soop, .gallery-section .badge-twitch, .gallery-section .badge-panda {
   margin-left: 0; background: var(--surface-2);
@@ -382,7 +542,7 @@ input.input-field:focus, textarea.input-field:focus {
 .viewer-overlay {
   position: absolute; left: 8px; bottom: 8px; z-index: 2;
   padding: 3px 7px; border-radius: 4px;
-  background: rgba(14, 15, 16, .72); color: #FFFFFF;
+  background: rgba(14, 15, 16, .72); color: var(--y2k-white);
   font-size: 12px; font-weight: 600; line-height: 1.3;
   pointer-events: none;
 }
@@ -397,7 +557,7 @@ input.input-field:focus, textarea.input-field:focus {
   -webkit-box-orient: vertical; overflow: hidden;
   overflow-wrap: anywhere;
 }
-.streamer-card:hover .card-title { color: #FFFFFF; }
+.streamer-card:hover .card-title { color: var(--y2k-white); }
 .card-meta {
   margin-top: 3px; font-size: 13px; line-height: 1.45; color: var(--muted);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -582,7 +742,7 @@ body.detail-open { overflow: hidden; }
 .pixel-body #detailEnterStream:focus-visible, .pixel-body #detailTwitchStream:focus-visible {
   outline: 3px solid var(--pixel-violet); outline-offset: 2px;
 }
-.pixel-body .btn-live { background: var(--live); color: #FFFFFF; }
+.pixel-body .btn-live { background: var(--live); color: var(--y2k-white); }
 .pixel-body .btn-live:hover { background: var(--danger-strong); }
 .pixel-body .btn-ghost {
   background: var(--pixel-soft); color: var(--pixel-ink);
@@ -694,11 +854,11 @@ body.detail-open { overflow: hidden; }
   max-width: min(92vw, 1100px); max-height: 88vh;
   border-radius: var(--radius-thumb); object-fit: contain;
   cursor: grab; touch-action: none; user-select: none;
-  -webkit-user-drag: none; will-change: transform;
+  -webkit-user-drag: none;
   box-shadow: 0 24px 64px rgba(0, 0, 0, .55);
   transition: transform .45s cubic-bezier(.34,1.56,.64,1), box-shadow .3s ease;
 }
-.lightbox img.lb-tilting {
+.lightbox img.lb-tilting { will-change: transform;
   transition: transform .15s ease-out, box-shadow .3s ease;
   box-shadow: 0 34px 80px rgba(0, 0, 0, .65);
 }
@@ -758,7 +918,7 @@ body.is-scrolling .gallery-grid, body.is-scrolling #cardList { pointer-events: n
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
   display: flex; align-items: center; gap: 7px; padding: 22px 8px 8px 8px;
   background: linear-gradient(to top, rgba(10, 11, 12, .82), transparent);
-  color: #fff; text-align: left; pointer-events: none;
+  color: var(--y2k-white); text-align: left; pointer-events: none;
 }
 .gallery-meta .avatar-wrap--gallery { width: 26px; height: 26px; flex: none; }
 .gallery-meta .avatar-wrap--gallery .avatar-fallback { font-size: 12px; }
@@ -768,7 +928,7 @@ body.is-scrolling .gallery-grid, body.is-scrolling #cardList { pointer-events: n
   position: absolute; left: 50%; top: 50%; z-index: 1;
   width: 46px; height: 46px; border-radius: 999px;
   transform: translate(-50%, -50%);
-  background: rgba(14, 15, 16, .62); color: #fff;
+  background: rgba(14, 15, 16, .62); color: var(--y2k-white);
   display: flex; align-items: center; justify-content: center;
   pointer-events: none; transition: background .2s ease, transform .2s ease;
 }
@@ -838,7 +998,7 @@ body.is-scrolling .gallery-grid, body.is-scrolling #cardList { pointer-events: n
 }
 @media (min-width: 768px) { .toast-base { bottom: 28px; } }
 .toast-success { background: var(--ink); color: #141517; }
-.toast-error { background: var(--danger-strong); color: #FFFFFF; }
+.toast-error { background: var(--danger-strong); color: var(--y2k-white); }
 
 /* 站內公告條：平台式細公告列，置於頁面最上方 */
 .bg-marquee-layer {
@@ -924,7 +1084,7 @@ body.custom-cursor-active, body.custom-cursor-active * { cursor: none; }
   --line-strong: #C99BDD;
   --ink: #37245E;
   --muted: #6B558F;
-  --faint: #7E6AA3;
+  --faint: #68538F; /* audit r2: 對粉紫底 3.65-4.25:1 不足 AA，加深至 4.85:1+ */
   --accent: #E5449B;
   --accent-bright: #F062B0;
   --accent-ink: #FFFFFF;
@@ -954,7 +1114,17 @@ body.custom-cursor-active, body.custom-cursor-active * { cursor: none; }
   --y2k-sky: #8ECDF5;
   --y2k-mint: #7FE7DC;
   --y2k-yellow: #FFE066;
-  --y2k-hard: 5px 5px 0 rgba(55, 36, 94, .85);
+  --y2k-white: #FFFFFF;
+  --y2k-cream: #FFF3B8;
+  --y2k-ink-rgb: 55, 36, 94;
+  --y2k-pink-soft: #FBD3EC;
+  --y2k-paper-pink: #FDF0FA;
+  --y2k-lav-soft: #F6DFF7;
+  --y2k-lav-line: #E3BEEB;
+  --y2k-violet: #7C3AED;
+  --y2k-pink-mid: #FF7FB4;
+  --y2k-pink-light: #FFA8CC;
+  --y2k-hard: 5px 5px 0 rgba(var(--y2k-ink-rgb), .85);
 }
 /* 背景：粉→薰衣草→天藍漸層＋白格線＋半調網點，fixed 合成層不重繪 */
 body::before {
@@ -962,7 +1132,7 @@ body::before {
     radial-gradient(rgba(255,255,255,.5) 1.2px, transparent 1.3px) 0 0 / 22px 22px,
     repeating-linear-gradient(0deg, var(--bg-grid) 0 1px, transparent 1px 44px),
     repeating-linear-gradient(90deg, var(--bg-grid) 0 1px, transparent 1px 44px),
-    linear-gradient(165deg, #FBD3EC 0%, #E9D5FF 42%, #C7E3FB 78%, #BDEBFF 100%);
+    linear-gradient(165deg, var(--y2k-pink-soft) 0%, #E9D5FF 42%, #C7E3FB 78%, #BDEBFF 100%);
 }
 /* 貼紙裝飾層：星星/月亮/愛心/雲朵（SVG），固定不擋操作、捲動不重繪 */
 body::after {
@@ -983,7 +1153,6 @@ body::after {
 html::before, html::after {
   content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background-repeat: no-repeat;
-  will-change: opacity;
 }
 html::before {
   background-image:
@@ -1048,8 +1217,8 @@ html::after {
   text-decoration-thickness: 2px; text-underline-offset: 3px; border-radius: 4px;
   padding: 0 2px; transition: background .15s ease;
 }
-.announce-text a:hover { background: #FFF3B8; }
-.announce-text a:focus-visible { outline: 2px solid var(--y2k-ink); outline-offset: 1px; background: #FFF3B8; }
+.announce-text a:hover { background: var(--y2k-cream); }
+.announce-text a:focus-visible { outline: 2px solid var(--y2k-ink); outline-offset: 1px; background: var(--y2k-cream); }
 .typewriter-cursor { color: var(--accent-strong); }
 
 /* 頂欄：復古視窗 */
@@ -1072,30 +1241,30 @@ html::after {
 .site-title .title-soop { color: var(--accent-strong); }
 .brand-mark {
   background: linear-gradient(135deg, var(--y2k-pink), var(--y2k-sky)) !important;
-  border: 2px solid var(--y2k-ink); box-shadow: 3px 3px 0 rgba(55,36,94,.8);
+  border: 2px solid var(--y2k-ink); box-shadow: 3px 3px 0 rgba(var(--y2k-ink-rgb),.8);
 }
 .stat-pill {
   background: var(--surface-2); border: 2px solid var(--y2k-ink);
-  border-radius: 999px; color: var(--muted); box-shadow: 2px 2px 0 rgba(55,36,94,.7);
+  border-radius: 999px; color: var(--muted); box-shadow: 2px 2px 0 rgba(var(--y2k-ink-rgb),.7);
 }
 .search-wrap input, .search-wrap--top input {
-  background: #FFF; border: 2px solid var(--y2k-ink); border-radius: 999px;
-  color: var(--ink); box-shadow: 3px 3px 0 rgba(55,36,94,.7);
+  background: var(--y2k-white); border: 2px solid var(--y2k-ink); border-radius: 999px;
+  color: var(--ink); box-shadow: 3px 3px 0 rgba(var(--y2k-ink-rgb),.7);
 }
 
 /* 分頁：泡泡按鈕 */
 .main-nav { gap: 10px; flex-wrap: wrap; background: rgba(251,211,236,.88); border: 2px solid var(--y2k-ink); padding: 10px 14px; border-radius: 16px; box-shadow: var(--y2k-hard); }
 .tab-btn {
-  background: #FFF; border: 2px solid var(--y2k-ink) !important;
+  background: var(--y2k-white); border: 2px solid var(--y2k-ink) !important;
   border-radius: 999px; color: var(--ink); font-weight: 800;
-  padding: 8px 18px; box-shadow: 3px 3px 0 rgba(55,36,94,.8);
+  padding: 8px 18px; box-shadow: 3px 3px 0 rgba(var(--y2k-ink-rgb),.8);
   transition: transform .12s ease, background .15s ease, box-shadow .12s ease;
 }
 .tab-btn:hover { background: var(--surface-3); color: var(--ink); transform: translateY(-1px); }
-.tab-btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(55,36,94,.8); }
+.tab-btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(var(--y2k-ink-rgb),.8); }
 .tab-btn.is-active {
   background: linear-gradient(90deg, var(--y2k-pink), var(--y2k-lav));
-  color: var(--y2k-ink); box-shadow: 3px 3px 0 rgba(55,36,94,.9);
+  color: var(--y2k-ink); box-shadow: 3px 3px 0 rgba(var(--y2k-ink-rgb),.9);
 }
 /* 四個分頁同尺寸：推薦按鈕包在 div 裡也要跟其他三個一樣拉滿整列高度 */
 .main-nav .tab-btn { min-height: 48px; padding: 10px 18px; }
@@ -1107,8 +1276,8 @@ html::after {
   .main-nav .tab-btn.is-active { background: linear-gradient(90deg, var(--y2k-pink), var(--y2k-lav)); }
 }
 .filter-chip {
-  background: #FFF; border: 2px solid var(--y2k-ink); border-radius: 999px;
-  color: var(--ink); box-shadow: 2px 2px 0 rgba(55,36,94,.7);
+  background: var(--y2k-white); border: 2px solid var(--y2k-ink); border-radius: 999px;
+  color: var(--ink); box-shadow: 2px 2px 0 rgba(var(--y2k-ink-rgb),.7);
 }
 .filter-chip:hover { background: var(--surface-3); color: var(--ink); }
 .filter-chip.is-active { background: var(--y2k-sky); color: var(--y2k-ink); }
@@ -1150,7 +1319,7 @@ html::after {
 /* 靜止：實心硬陰影 */
 .streamer-card::after {
   content: ""; position: absolute; inset: -2px; z-index: -2;
-  background: rgba(55, 36, 94, .85);
+  background: rgba(var(--y2k-ink-rgb), .85);
   border-radius: 16px;
   opacity: 1;
   visibility: visible;
@@ -1209,8 +1378,8 @@ html::after {
 @keyframes y2k-live-pulse {
   0%, 100% {
     transform: scale(1) translateZ(0);
-    background-color: #E91916;
-    box-shadow: 0 0 0 1px #E91916, 0 0 4px rgba(233, 25, 22, .45), 0 0 10px rgba(233, 25, 22, .22);
+    background-color: var(--live);
+    box-shadow: 0 0 0 1px var(--live), 0 0 4px rgba(233, 25, 22, .45), 0 0 10px rgba(233, 25, 22, .22);
   }
   25%, 75% {
     transform: scale(1.08) translateZ(0);
@@ -1228,7 +1397,7 @@ html::after {
   border-radius: 26px;
   background-image:
     radial-gradient(circle, rgba(255,255,255,.75) 1px, rgba(255,255,255,0) 1.8px),
-    conic-gradient(from var(--live-angle), #FF7FB4, #FFA8CC, #B794F6, #7FC4F2, #5FD8BE, #FFCE54, #FFA8CC, #FF7FB4);
+    conic-gradient(from var(--live-angle), var(--y2k-pink-mid), var(--y2k-pink-light), #B794F6, #7FC4F2, #5FD8BE, #FFCE54, var(--y2k-pink-light), var(--y2k-pink-mid));
   background-size: 22px 22px, cover;
   transform: none;
   opacity: 1;
@@ -1247,7 +1416,6 @@ html::after {
 }
 .streamer-card.is-live .live-pill {
   transform-origin: center;
-  will-change: transform;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   animation: y2k-live-pulse 1.9s cubic-bezier(.37, 0, .63, 1) infinite;
@@ -1314,9 +1482,9 @@ html::after {
    改無邊框＋紅色 ring 光暈，邊緣全程紅色系。 */
 .live-pill { border: none; border-radius: 999px; padding: 5px 9px; background-clip: padding-box; }
 .offline-pill { background: rgba(255,251,255,.92); color: var(--muted); border: 2px solid var(--y2k-ink); border-radius: 999px; }
-.viewer-overlay { background: rgba(55,36,94,.82); border-radius: 999px; }
+.viewer-overlay { background: rgba(var(--y2k-ink-rgb),.82); border-radius: 999px; }
 .avatar-wrap { border: 2px solid var(--y2k-ink); }
-.streamer-card.is-live .avatar-wrap--card { box-shadow: 0 0 0 2px #FFF, 0 0 0 4px var(--accent); }
+.streamer-card.is-live .avatar-wrap--card { box-shadow: 0 0 0 2px var(--y2k-white), 0 0 0 4px var(--accent); }
 .avatar-fallback { background: linear-gradient(135deg, var(--y2k-pink), var(--y2k-sky)); color: var(--y2k-ink); }
 
 /* 面板/表單/按鈕 */
@@ -1326,19 +1494,19 @@ html::after {
 .btn-primary, .btn-live {
   background: linear-gradient(90deg, var(--y2k-pink-deep), var(--accent-strong));
   border: 2px solid var(--y2k-ink); border-radius: 999px;
-  box-shadow: 3px 3px 0 rgba(55,36,94,.85);
+  box-shadow: 3px 3px 0 rgba(var(--y2k-ink-rgb),.85);
 }
 .btn-primary:hover, .btn-live:hover { background: linear-gradient(90deg, var(--y2k-pink), var(--y2k-pink-deep)); }
 .btn-ghost {
-  background: #FFF; border: 2px solid var(--y2k-ink); border-radius: 999px;
-  box-shadow: 3px 3px 0 rgba(55,36,94,.8); color: var(--ink);
+  background: var(--y2k-white); border: 2px solid var(--y2k-ink); border-radius: 999px;
+  box-shadow: 3px 3px 0 rgba(var(--y2k-ink-rgb),.8); color: var(--ink);
 }
 .btn-ghost:hover { background: var(--surface-3); }
 input.input-field, textarea.input-field {
-  background: #FFF; border: 2px solid var(--y2k-ink); border-radius: 12px; color: var(--ink);
+  background: var(--y2k-white); border: 2px solid var(--y2k-ink); border-radius: 12px; color: var(--ink);
 }
 input.input-field:focus, textarea.input-field:focus {
-  border-color: var(--accent); box-shadow: 3px 3px 0 rgba(55,36,94,.8);
+  border-color: var(--accent); box-shadow: 3px 3px 0 rgba(var(--y2k-ink-rgb),.8);
 }
 .request-example img { border: 2px solid var(--y2k-ink); border-radius: 16px; }
 .empty-state, .error-state {
@@ -1351,16 +1519,16 @@ input.input-field:focus, textarea.input-field:focus {
 .gallery-thumb {
   border: 2px solid var(--y2k-ink) !important;
   border-radius: 14px !important;
-  box-shadow: 4px 4px 0 rgba(55,36,94,.75);
-  background: #FFF;
+  box-shadow: 4px 4px 0 rgba(var(--y2k-ink-rgb),.75);
+  background: var(--y2k-white);
 }
 /* 同卡片：focus outline 矩形線改圓角 ring，避免 hover/focus 時割裂 */
 .gallery-thumb:focus, .gallery-thumb:focus-visible { outline: none; }
 .gallery-thumb:focus-visible {
-  box-shadow: 0 0 0 3px var(--accent), 4px 4px 0 rgba(55,36,94,.75);
+  box-shadow: 0 0 0 3px var(--accent), 4px 4px 0 rgba(var(--y2k-ink-rgb),.75);
 }
 .gallery-section .badge-soop, .gallery-section .badge-twitch, .gallery-section .badge-panda {
-  background: #FFF; border: 2px solid var(--y2k-ink); border-radius: 999px;
+  background: var(--y2k-white); border: 2px solid var(--y2k-ink); border-radius: 999px;
 }
 
 /* IG 通知：聊天視窗卡 */
@@ -1390,7 +1558,7 @@ input.input-field:focus, textarea.input-field:focus {
   --pixel-muted: #6B558F;
   --pixel-soft: #FDF0FA;
   --pixel-line: #E3BEEB;
-  --pixel-shadow: 10px 10px 0 rgba(55, 36, 94, .55);
+  --pixel-shadow: 10px 10px 0 rgba(var(--y2k-ink-rgb), .55);
 }
 /* 詳情資訊卡 Y2K 圓角化（預覽）：不要直角，與主列表卡片圓角一致。
    保留像素元素：粉紫漸層標題列、像素字暱稱、圓角硬陰影、星星裝飾。
@@ -1399,7 +1567,7 @@ input.input-field:focus, textarea.input-field:focus {
   border: 2px solid var(--y2k-ink);
   border-radius: 24px;
   background: linear-gradient(160deg, #FFD6F2, #E7DCFF 55%, #D6F0FF);
-  box-shadow: 8px 8px 0 rgba(55, 36, 94, .55);
+  box-shadow: 8px 8px 0 rgba(var(--y2k-ink-rgb), .55);
   padding: 10px;
 }
 .pixel-titlebar {
@@ -1423,10 +1591,10 @@ input.input-field:focus, textarea.input-field:focus {
   border: 2px solid var(--y2k-ink);
   border-radius: 14px;
   background: rgba(255,255,255,.55);
-  box-shadow: 3px 3px 0 rgba(55,36,94,.45);
+  box-shadow: 3px 3px 0 rgba(var(--y2k-ink-rgb),.45);
 }
-.pixel-close:hover { background: #FFF; }
-.pixel-close:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent), 3px 3px 0 rgba(55,36,94,.45); }
+.pixel-close:hover { background: var(--y2k-white); }
+.pixel-close:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent), 3px 3px 0 rgba(var(--y2k-ink-rgb),.45); }
 .pixel-x::before, .pixel-x::after { border-radius: 999px; }
 .pixel-body {
   border: 2px solid var(--y2k-ink);
@@ -1436,12 +1604,12 @@ input.input-field:focus, textarea.input-field:focus {
 .pixel-body #detailEnterStream, .pixel-body #detailTwitchStream {
   border: 2px solid var(--y2k-ink);
   border-radius: 999px;
-  box-shadow: 4px 4px 0 rgba(55,36,94,.45);
+  box-shadow: 4px 4px 0 rgba(var(--y2k-ink-rgb),.45);
 }
-.pixel-body #detailEnterStream:hover, .pixel-body #detailTwitchStream:hover { box-shadow: 5px 5px 0 rgba(55,36,94,.45); }
-.pixel-body #detailEnterStream:active, .pixel-body #detailTwitchStream:active { box-shadow: 2px 2px 0 rgba(55,36,94,.45); }
+.pixel-body #detailEnterStream:hover, .pixel-body #detailTwitchStream:hover { box-shadow: 5px 5px 0 rgba(var(--y2k-ink-rgb),.45); }
+.pixel-body #detailEnterStream:active, .pixel-body #detailTwitchStream:active { box-shadow: 2px 2px 0 rgba(var(--y2k-ink-rgb),.45); }
 .pixel-body #detailEnterStream:focus-visible, .pixel-body #detailTwitchStream:focus-visible {
-  outline: none; box-shadow: 0 0 0 3px var(--accent), 4px 4px 0 rgba(55,36,94,.45);
+  outline: none; box-shadow: 0 0 0 3px var(--accent), 4px 4px 0 rgba(var(--y2k-ink-rgb),.45);
 }
 .detail-live-box, .detail-offline-box { border-radius: 14px; }
 .pixel-statusbar { padding: 8px 4px 2px; }
@@ -1467,38 +1635,37 @@ input.input-field:focus, textarea.input-field:focus {
 }
 .carousel-nav {
   border-radius: 999px;
-  border: 2px solid rgba(55,36,94,.55);
-  box-shadow: 3px 3px 0 rgba(55,36,94,.35);
+  border: 2px solid rgba(var(--y2k-ink-rgb),.55);
+  box-shadow: 3px 3px 0 rgba(var(--y2k-ink-rgb),.35);
 }
-.carousel-nav:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent), 3px 3px 0 rgba(55,36,94,.35); }
+.carousel-nav:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent), 3px 3px 0 rgba(var(--y2k-ink-rgb),.35); }
 .carousel-source a { border-radius: 999px; padding: 1px 8px; }
 /* 全站一致：IG 通知卡圖片圓角裁切、未讀條圓角、燈箱圖加大圓角 */
 .ig-feed-card { overflow: hidden; }
 .ig-feed-card.ig-unread::before { border-radius: 0 999px 999px 0; }
 .ig-thumb img { border-radius: 0; }
-.lightbox img { border-radius: 20px; }
 @media (max-width: 640px) {
   .pixel-window { border-radius: 20px; padding: 8px; }
   .pixel-titlebar, .pixel-body { border-radius: 14px; }
 }
-.detail-backdrop { background: rgba(55, 36, 94, .45); }
+.detail-backdrop { background: rgba(var(--y2k-ink-rgb), .45); }
 
 /* 燈箱/回到頂端/Toast */
-.lightbox { background: rgba(55, 36, 94, .72); }
-.lightbox img { border: 3px solid #FFF; border-radius: 16px; box-shadow: 8px 8px 0 rgba(0,0,0,.35); }
+.lightbox { background: rgba(var(--y2k-ink-rgb), .72); }
+.lightbox img { border: 3px solid var(--y2k-white); border-radius: 16px; box-shadow: 8px 8px 0 rgba(0,0,0,.35); }
 .lightbox-close, .lightbox-nav {
-  background: #FFF !important; color: var(--y2k-ink) !important;
+  background: var(--y2k-white) !important; color: var(--y2k-ink) !important;
   border: 2px solid var(--y2k-ink); border-radius: 999px;
   box-shadow: 3px 3px 0 rgba(0,0,0,.4);
 }
 .back-to-top {
   background: var(--y2k-yellow) !important; color: var(--y2k-ink) !important;
   border: 2px solid var(--y2k-ink); border-radius: 999px;
-  box-shadow: 3px 3px 0 rgba(55,36,94,.85);
+  box-shadow: 3px 3px 0 rgba(var(--y2k-ink-rgb),.85);
 }
 .toast-base { border: 2px solid var(--y2k-ink); border-radius: 999px; box-shadow: var(--y2k-hard); }
-.toast-success { background: #FFF; color: var(--y2k-ink); }
-.admin-row { background: #FFF; border: 2px solid var(--y2k-ink); border-radius: 14px; }
+.toast-success { background: var(--y2k-white); color: var(--y2k-ink); }
+.admin-row { background: var(--y2k-white); border: 2px solid var(--y2k-ink); border-radius: 14px; }
 .status-chip { border: 2px solid var(--y2k-ink); border-radius: 999px; }
 
 /* 本機收藏＋開台通知：星星泡泡鈕、收藏篩選、通知/匯出入工具列
@@ -1518,14 +1685,14 @@ input.input-field:focus, textarea.input-field:focus {
   transition: transform .15s ease;
 }
 .fav-star svg { width: 38px; height: 38px; display: block; overflow: visible; }
-.fav-star .fav-shadow { fill: rgba(55,36,94,.75); }
+.fav-star .fav-shadow { fill: rgba(var(--y2k-ink-rgb),.75); }
 .fav-star .fav-bg {
   fill: rgba(255,251,255,.95); stroke: var(--y2k-ink); stroke-width: 2;
   transition: fill .15s ease;
 }
-.fav-star .fav-glyph { fill: #FFF; stroke: var(--y2k-ink); stroke-width: 1.6; stroke-linejoin: round; }
+.fav-star .fav-glyph { fill: var(--y2k-white); stroke: var(--y2k-ink); stroke-width: 1.6; stroke-linejoin: round; }
 .fav-star:hover { transform: scale(1.12) rotate(-6deg) translateZ(0); }
-.fav-star:hover .fav-bg { fill: #FFF3B8; }
+.fav-star:hover .fav-bg { fill: var(--y2k-cream); }
 .fav-star:active { transform: scale(.94) translateZ(0); }
 .fav-star:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent); }
 .fav-star.is-fav .fav-bg { fill: url(#favStarGrad); }
@@ -1542,10 +1709,10 @@ input.input-field:focus, textarea.input-field:focus {
 .fav-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 18px; max-width: 100%; }
 .fav-tools .btn-ghost { max-width: 100%; }
 .fav-tools .fav-tools-note { font-size: 12px; color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
-.fav-tools .btn-ghost[aria-pressed="true"] { background: linear-gradient(90deg, #FFE066, #FFC2DC); }
+.fav-tools .btn-ghost[aria-pressed="true"] { background: linear-gradient(90deg, var(--y2k-yellow), #FFC2DC); }
 @media (prefers-reduced-motion: reduce) { .fav-star.fav-pop { animation: none; } .fav-star:hover { transform: none; } }
 ::-webkit-scrollbar { width: 12px; }
-::-webkit-scrollbar-track { background: #F6DFF7; }
+::-webkit-scrollbar-track { background: var(--y2k-lav-soft); }
 ::-webkit-scrollbar-thumb { background: var(--y2k-pink); border: 2px solid var(--y2k-ink); border-radius: 999px; }
 </style>
 <script>
@@ -1738,7 +1905,7 @@ input.input-field:focus, textarea.input-field:focus {
       全部標為已讀
     </button>
     <label class="flex items-center gap-2 text-sm t-muted bg-surface-2 border border-line px-4 min-h-[40px] rounded-full cursor-pointer select-none">
-      <input type="checkbox" id="igUnreadOnlyToggle" class="rounded" onchange="loadInstagramFeed(true)">
+      <input type="checkbox" id="igUnreadOnlyToggle" aria-label="只顯示未讀 IG 通知" class="rounded" onchange="loadInstagramFeed(true)">
       只顯示未讀
     </label>
     <span id="igLastChecked" class="text-xs t-muted"></span>
@@ -1767,17 +1934,17 @@ input.input-field:focus, textarea.input-field:focus {
 
     <div class="space-y-5">
       <div>
-        <label class="block text-sm font-semibold t-ink mb-1.5">SOOP ID</label>
-        <input class="w-full input-field rounded-xl px-4 py-3" id="requestId" maxlength="50" placeholder="例如：roger9527" aria-describedby="requestIdHint">
+        <label for="requestId" class="block text-sm font-semibold t-ink mb-1.5">SOOP ID</label>
+        <input class="w-full input-field rounded-xl px-4 py-3" id="requestId" aria-label="SOOP ID" maxlength="50" placeholder="例如：roger9527" aria-describedby="requestIdHint">
         <p class="request-id-hint" id="requestIdHint">★ 網址後面的數字不用填寫，例如 play.sooplive.com/mj0128/299469671 只填 <code>mj0128</code></p>
       </div>
       <div>
-        <label class="block text-sm font-semibold t-ink mb-1.5">主播綽號</label>
-        <input class="w-full input-field rounded-xl px-4 py-3" id="requestNickname" maxlength="100" placeholder="例如：羅正男">
+        <label for="requestNickname" class="block text-sm font-semibold t-ink mb-1.5">主播綽號</label>
+        <input class="w-full input-field rounded-xl px-4 py-3" id="requestNickname" aria-label="主播暱稱" maxlength="100" placeholder="例如：羅正男">
       </div>
       <div>
-        <label class="block text-sm font-semibold t-ink mb-1.5">推薦理由</label>
-        <textarea class="w-full input-field rounded-xl px-4 py-3 min-h-[120px]" id="requestReason" maxlength="1000" placeholder="你為什麼推薦這位主播？（選填）"></textarea>
+        <label for="requestReason" class="block text-sm font-semibold t-ink mb-1.5">推薦理由</label>
+        <textarea class="w-full input-field rounded-xl px-4 py-3 min-h-[120px]" id="requestReason" aria-label="推薦理由" maxlength="1000" placeholder="你為什麼推薦這位主播？（選填）"></textarea>
       </div>
     </div>
 
@@ -1795,7 +1962,7 @@ input.input-field:focus, textarea.input-field:focus {
     <h2 class="text-2xl font-bold mb-6 t-ink flex items-center gap-2">
       <span class="material-symbols-outlined t-muted">admin_panel_settings</span>主播管理
     </h2>
-    <input class="w-full input-field rounded-xl px-4 py-3 mb-4" id="adminPassword" type="password" placeholder="管理密碼" onkeydown="if(event.key==='Enter') adminLogin()">
+    <input class="w-full input-field rounded-xl px-4 py-3 mb-4" id="adminPassword" aria-label="管理密碼" type="password" placeholder="管理密碼" onkeydown="if(event.key==='Enter') adminLogin()">
     <button id="loginBtn" class="btn-primary w-full" onclick="adminLogin()">登入</button>
   </div>
 
@@ -1813,23 +1980,23 @@ input.input-field:focus, textarea.input-field:focus {
       <h2 class="text-xl font-bold mb-4 t-ink flex items-center gap-2"><span class="material-symbols-outlined t-accent">person_add</span>新增主播</h2>
       <div class="grid gap-4 md:grid-cols-3 mb-4">
         <div>
-          <label class="block text-sm font-semibold t-ink mb-1">主播綽號</label>
+          <label for="newTitle" class="block text-sm font-semibold t-ink mb-1">主播綽號</label>
           <input class="w-full input-field rounded-xl px-3 py-2 text-sm" id="newTitle">
         </div>
         <div>
-          <label class="block text-sm font-semibold t-ink mb-1">SOOP ID</label>
+          <label for="newContent" class="block text-sm font-semibold t-ink mb-1">SOOP ID</label>
           <input class="w-full input-field rounded-xl px-3 py-2 text-sm" id="newContent">
         </div>
         <div>
-          <label class="block text-sm font-semibold t-ink mb-1">Instagram</label>
+          <label for="newInstagram" class="block text-sm font-semibold t-ink mb-1">Instagram</label>
           <input class="w-full input-field rounded-xl px-3 py-2 text-sm" id="newInstagram" placeholder="帳號或完整網址">
         </div>
         <div>
-          <label class="block text-sm font-semibold t-ink mb-1">Twitch 帳號（雙平台才填）</label>
+          <label for="newTwitchLogin" class="block text-sm font-semibold t-ink mb-1">Twitch 帳號（雙平台才填）</label>
           <input class="w-full input-field rounded-xl px-3 py-2 text-sm" id="newTwitchLogin" placeholder="例如 mooyoo__，可留白">
         </div>
         <div class="md:col-span-3">
-          <label class="block text-sm font-semibold t-ink mb-1">圖片牆網址（可貼多張，用逗號或換行分隔，最多 8 張）</label>
+          <label for="newImages" class="block text-sm font-semibold t-ink mb-1">圖片牆網址（可貼多張，用逗號或換行分隔，最多 8 張）</label>
           <textarea class="w-full input-field rounded-xl px-3 py-2 text-sm" id="newImages" rows="2" placeholder="https://... , https://..."></textarea>
         </div>
       </div>
@@ -1858,19 +2025,19 @@ input.input-field:focus, textarea.input-field:focus {
       <h2 class="text-xl font-bold mb-4 t-ink flex items-center gap-2"><span class="material-symbols-outlined t-accent">person_add</span>新增 Twitch 追蹤主播</h2>
       <div class="grid gap-4 md:grid-cols-3 mb-4">
         <div>
-          <label class="block text-sm font-semibold t-ink mb-1">暱稱</label>
+          <label for="newTwitchTitle" class="block text-sm font-semibold t-ink mb-1">暱稱</label>
           <input class="w-full input-field rounded-xl px-3 py-2 text-sm" id="newTwitchTitle">
         </div>
         <div class="md:col-span-2">
-          <label class="block text-sm font-semibold t-ink mb-1">Twitch 帳號（login，或直接貼 twitch.tv 網址）</label>
-          <input class="w-full input-field rounded-xl px-3 py-2 text-sm" id="newTwitchLogin" placeholder="例如 xqc 或 https://twitch.tv/xqc">
+          <label for="newTwitchOnlyLogin" class="block text-sm font-semibold t-ink mb-1">Twitch 帳號（login，或直接貼 twitch.tv 網址）</label>
+          <input class="w-full input-field rounded-xl px-3 py-2 text-sm" id="newTwitchOnlyLogin" placeholder="例如 xqc 或 https://twitch.tv/xqc">
         </div>
         <div>
-          <label class="block text-sm font-semibold t-ink mb-1">Instagram</label>
+          <label for="newTwitchInstagram" class="block text-sm font-semibold t-ink mb-1">Instagram</label>
           <input class="w-full input-field rounded-xl px-3 py-2 text-sm" id="newTwitchInstagram" placeholder="帳號或完整網址">
         </div>
         <div class="md:col-span-3">
-          <label class="block text-sm font-semibold t-ink mb-1">圖片牆網址（可貼多張，用逗號或換行分隔，最多 8 張）</label>
+          <label for="newTwitchImages" class="block text-sm font-semibold t-ink mb-1">圖片牆網址（可貼多張，用逗號或換行分隔，最多 8 張）</label>
           <textarea class="w-full input-field rounded-xl px-3 py-2 text-sm" id="newTwitchImages" rows="2" placeholder="https://... , https://..."></textarea>
         </div>
       </div>
@@ -1891,19 +2058,19 @@ input.input-field:focus, textarea.input-field:focus {
       <h2 class="text-xl font-bold mb-4 t-ink flex items-center gap-2"><span class="material-symbols-outlined t-accent">person_add</span>新增 PandaLive 追蹤主播</h2>
       <div class="grid gap-4 md:grid-cols-3 mb-4">
         <div>
-          <label class="block text-sm font-semibold t-ink mb-1">暱稱</label>
+          <label for="newPandaTitle" class="block text-sm font-semibold t-ink mb-1">暱稱</label>
           <input class="w-full input-field rounded-xl px-3 py-2 text-sm" id="newPandaTitle">
         </div>
         <div class="md:col-span-2">
-          <label class="block text-sm font-semibold t-ink mb-1">PandaLive 帳號（userId，或直接貼頻道網址）</label>
+          <label for="newPandaLogin" class="block text-sm font-semibold t-ink mb-1">PandaLive 帳號（userId，或直接貼頻道網址）</label>
           <input class="w-full input-field rounded-xl px-3 py-2 text-sm" id="newPandaLogin" placeholder="例如 hahop123 或 https://www.pandalive.co.kr/channel/hahop123">
         </div>
         <div>
-          <label class="block text-sm font-semibold t-ink mb-1">Instagram</label>
+          <label for="newPandaInstagram" class="block text-sm font-semibold t-ink mb-1">Instagram</label>
           <input class="w-full input-field rounded-xl px-3 py-2 text-sm" id="newPandaInstagram" placeholder="帳號或完整網址">
         </div>
         <div class="md:col-span-3">
-          <label class="block text-sm font-semibold t-ink mb-1">圖片牆網址（可貼多張，用逗號或換行分隔，最多 8 張）</label>
+          <label for="newPandaImages" class="block text-sm font-semibold t-ink mb-1">圖片牆網址（可貼多張，用逗號或換行分隔，最多 8 張）</label>
           <textarea class="w-full input-field rounded-xl px-3 py-2 text-sm" id="newPandaImages" rows="2" placeholder="https://... , https://..."></textarea>
         </div>
       </div>
@@ -3428,7 +3595,7 @@ function renderAvatar(item, variant) {
   const candidates = getAvatarCandidates(item);
   const initial = escapeHtml(avatarInitial(item));
   const img = candidates.length
-    ? `<img src="${escapeAttr(candidates[0])}" alt="" loading="lazy" decoding="async"
+    ? `<img src="${escapeAttr(candidates[0])}" alt="" width="96" height="96" loading="lazy" decoding="async"
            data-card-key="${escapeAttr(item.cardKey)}" data-avatar-index="0"
            onerror="handleAvatarError(this)">`
     : '';
@@ -3523,7 +3690,7 @@ function renderCards(animate = true) {
         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectStreamer('${escapeAttr(item.cardKey)}');}">
 
         <div class="cover">
-          <img src="${escapeAttr(cover.url)}" alt="${escapeAttr(nickname)}"
+          <img src="${escapeAttr(cover.url)}" alt="${escapeAttr(nickname)} 的封面圖片" width="640" height="360"
                loading="${index < 8 ? 'eager' : 'lazy'}"${index < 8 ? ' fetchpriority="high"' : ''} decoding="async"
                data-card-key="${escapeAttr(item.cardKey)}" data-fallback-index="0"
                onerror="handleCoverError(this)">
@@ -3727,7 +3894,7 @@ function renderGallery() {
            data-published-at="${time || ''}"
            aria-label="放大 ${escapeAttr(nickname)} 的${isVideo ? '影片縮圖' : '精選圖片'}"
            onclick="openGalleryLightbox(${index})">
-        <img src="${escapeAttr(image.url)}" alt="${escapeAttr(nickname)}"
+        <img src="${escapeAttr(image.url)}" alt="${escapeAttr(nickname)} 的精選圖片" width="800" height="600"
              loading="${index < 12 ? 'eager' : 'lazy'}" fetchpriority="${index < 12 ? 'high' : 'low'}" decoding="async"
              onerror="this.closest('.gallery-thumb').style.display='none';">
         ${isVideo ? '<span class="gallery-play-badge material-symbols-outlined" aria-hidden="true">play_arrow</span>' : ''}
@@ -3970,7 +4137,7 @@ function renderInstagramFeed() {
         <div class="flex flex-col sm:flex-row">
           <div class="ig-thumb w-full sm:w-44">
             ${post.imageUrl
-              ? `<img src="${escapeAttr(post.imageUrl)}" alt="" loading="lazy" onerror="this.style.display='none';">`
+              ? `<img src="${escapeAttr(post.imageUrl)}" alt="${escapeAttr(displayName)} 的 Instagram 貼文圖片" width="600" height="600" loading="lazy" decoding="async" onerror="this.style.display='none';">`
               : `<div class="w-full h-full flex items-center justify-center t-faint" style="min-height:160px"><span class="material-symbols-outlined text-[40px]">image</span></div>`}
           </div>
 
@@ -4273,8 +4440,9 @@ function updateCarouselImages(item, status, nickname) {
 
     const img = document.createElement('img');
     img.src = image.url;
-    img.alt = nickname || idLabel;
-    img.loading = 'lazy';
+    img.alt = (nickname || idLabel) + ' 精選圖片 ' + (index + 1) + ' / ' + images.length;
+    img.loading = index === 0 ? 'eager' : 'lazy';
+    img.decoding = 'async';
     img.onerror = function() {
       // IG 圖床連結過期時換下一張，最後退回 placeholder。
       const nextImage = images[index + 1];
@@ -4452,6 +4620,7 @@ function renderLightbox() {
 
   const current = carouselImages[lightboxIndex];
   img.src = typeof current === 'string' ? current : current.url;
+  img.alt = '精選圖片放大檢視（第 ' + (lightboxIndex + 1) + ' 張，共 ' + carouselImages.length + ' 張）';
   img.onerror = function() {
     img.onerror = null;
     img.src = placeholderImageUrl('SOOP', 900, 900);
@@ -4852,7 +5021,7 @@ function renderAdminTwitchStreamers(items) {
 async function addTwitchStreamer() {
   const btn = document.getElementById('addTwitchBtn');
   const title = document.getElementById('newTwitchTitle').value.trim();
-  const login = document.getElementById('newTwitchLogin').value.trim();
+  const login = document.getElementById('newTwitchOnlyLogin').value.trim();
   const instagram = document.getElementById('newTwitchInstagram').value.trim();
   const images = document.getElementById('newTwitchImages').value.trim();
 
@@ -4878,7 +5047,7 @@ async function addTwitchStreamer() {
     }
 
     document.getElementById('newTwitchTitle').value = '';
-    document.getElementById('newTwitchLogin').value = '';
+    document.getElementById('newTwitchOnlyLogin').value = '';
     document.getElementById('newTwitchInstagram').value = '';
     document.getElementById('newTwitchImages').value = '';
 
@@ -5578,7 +5747,7 @@ function showToast(message, type = 'success') {
 .main-nav .tab-btn{position:relative;overflow:visible;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
 .main-nav .tab-btn::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.75) 50%,transparent 70%);background-size:250% 100%;background-position:120% 0;pointer-events:none}
 .main-nav .tab-btn:hover::after{background-position:-120% 0;transition:background-position .7s ease}
-#igUnreadBadge{position:absolute;top:-6px;right:-6px;z-index:3;min-width:20px;height:20px;padding:0 4px;border-radius:999px;background:var(--live,#e11d48);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;line-height:1;box-sizing:border-box}
+#igUnreadBadge{position:absolute;top:-6px;right:-6px;z-index:3;min-width:20px;height:20px;padding:0 4px;border-radius:999px;background:var(--live,#e11d48);color:var(--y2k-white);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;line-height:1;box-sizing:border-box}
 #igUnreadBadge.hidden{display:none}
 .main-nav .tab-btn:active{transform:scale(.94)}
 /* 5. Announcement shimmer (Cult Text Animate / Animate Shimmering Text) */
@@ -5703,7 +5872,7 @@ if(fine&&hoverable&&!reduced){
   }
   .streamer-card.is-live .live-pill {
     animation-name: y2k-live-pulse-mobile;
-    box-shadow: 0 0 0 1px #E91916, 0 0 10px rgba(233, 25, 22, .55), 0 0 22px rgba(255, 80, 120, .3);
+    box-shadow: 0 0 0 1px var(--live), 0 0 10px rgba(233, 25, 22, .55), 0 0 22px rgba(255, 80, 120, .3);
   }
   .announce-text { animation: none; }
   body.detail-open .streamer-card.is-live::after,
@@ -5714,12 +5883,59 @@ if(fine&&hoverable&&!reduced){
   to { opacity: 1; }
 }
 @keyframes y2k-live-pulse-mobile {
-  0%, 100% { transform: scale(1) translateZ(0); background-color: #E91916; }
+  0%, 100% { transform: scale(1) translateZ(0); background-color: var(--live); }
   25%, 75% { transform: scale(1.08) translateZ(0); background-color: #F5271F; }
   50% { transform: scale(1.16) translateZ(0); background-color: #FF3830; }
 }
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
   .streamer-card.is-live::after, .streamer-card.is-live .live-pill { animation: none; }
+}
+</style>
+<style>
+/* ===== Impeccable audit upgrade (preview only, 2026-12-23) =====
+   五指標低風險升級：不改 Y2K 美術方向、不移除任何既有互動。 */
+a:focus-visible, button:focus-visible, input:focus-visible,
+textarea:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid var(--y2k-ink); outline-offset: 2px;
+}
+.streamer-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.btn-sm { min-height: 44px; }
+.filter-chip { min-height: 44px; }
+/* 導覽列固定一列：不依賴 Tailwind flex-1，圖示字型未載入時也不換行；
+   44px 熱區只套小按鈕/篩選 chip，導覽按鈕維持原本 48px 高與比例。 */
+.main-nav { display: flex; flex-wrap: nowrap; }
+.main-nav > .tab-btn, .main-nav > div { flex: 1 1 0; min-width: 0; }
+.main-nav .tab-btn { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; white-space: nowrap; overflow: hidden; }
+.main-nav > div { position: relative; }
+.main-nav .please-click-hint { position: absolute; top: -36px; right: 8px; opacity: 0; pointer-events: none; }
+.main-nav > div:hover .please-click-hint { opacity: 1; }
+.main-nav .tab-btn .material-symbols-outlined { flex: 0 0 auto; width: 20px; height: 20px; overflow: hidden; line-height: 20px; }
+@media (max-width: 767px) {
+  .main-nav { gap: 4px; }
+  .main-nav .tab-btn { padding: 8px 4px; font-size: 12px; }
+  .main-nav .tab-btn .material-symbols-outlined { font-size: 18px; }
+}
+.fav-star { width: 44px; height: 44px; }
+.fav-star svg { width: 38px; height: 38px; }
+.carousel-source a { display: inline-flex; align-items: center; min-height: 44px; padding: 1px 10px; }
+input[type="checkbox"] { width: 20px; height: 20px; }
+html, body { overflow-x: clip; }
+img, video { max-width: 100%; }
+@media (prefers-reduced-motion: reduce) {
+  .announce-text, .cult-star, .fav-star.fav-pop,
+  .streamer-card.is-live::after, .streamer-card.is-live .live-pill,
+  html::before, html::after { animation: none !important; }
+  .main-nav .tab-btn { transition: none; }
+}
+
+/* --- audit round 2 (2026-12-23) --- */
+/* 分類欄與導覽列間距加大：原本靠 Tailwind mb-5(20px)，CDN 未載入時幾乎貼齊；
+   明確寫死 nav margin-bottom 20px + toolbar margin-top 14px，總間距約 34px（+14）。 */
+.main-nav { margin-bottom: 20px; }
+.list-toolbar { margin-top: 14px; }
+@media (max-width: 767px) {
+  .main-nav { margin-bottom: 0; }
+  .list-toolbar { margin-top: 14px; }
 }
 </style>
 </body>
