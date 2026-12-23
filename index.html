@@ -2620,13 +2620,18 @@ function titleHasReplayMarker(title) {
   if (/(^|[^A-Za-z])(VOD|REPLAY|RERUN)([^A-Za-z]|$)/i.test(text)) return true;
   if (/[\[\(【<]\s*RE\s*[\]\)】>]/i.test(text)) return true;
   if (/^RE\s*[-–—|/·:：]\s*\S/i.test(text) && !/^RE\s*:\s*Zero/i.test(text)) return true;
-  if (/(^|[\s\-–—|/·])RE([\s\-–—|/·]|$)/i.test(text)) return true;
+  if (/(^|[^A-Za-z])RE([^A-Za-z]|$)/i.test(text) &&
+      !/(^|[^A-Za-z])RE\s*:\s*Zero/i.test(text)) return true;
   return false;
 }
 function isReplaySuppressed(item) {
-  if (!item || item.platform !== 'soop') return false;
-  const soopId = String(item.content || '').trim().toLowerCase();
-  if (!REPLAY_SUPPRESSED_SOOP_IDS[soopId]) return false;
+  if (!item) return false;
+  /* woojungx4 實際在 Twitch 名單（使用者直接在 Sheet 新增），
+   * 不在 SOOP 名單：SOOP 卡讀 content、Twitch 卡讀 login。 */
+  const streamerId = String(
+    item.platform === 'twitch' ? (item.login || '') : (item.content || '')
+  ).trim().toLowerCase();
+  if (!REPLAY_SUPPRESSED_SOOP_IDS[streamerId]) return false;
   const status = item.status || {};
   if (status.isLive !== true) return false;
   return titleHasReplayMarker(status.title) ||
