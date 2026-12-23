@@ -5556,9 +5556,11 @@ function showToast(message, type = 'success') {
 <!-- CULT-UI / ANIMATE-UI inspired preview interactions (original implementation) -->
 <style>
 /* 2. Button shine sweep (Cult Bg Animate / Border Beam spirit) */
-.main-nav .tab-btn{position:relative;overflow:hidden;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
-.main-nav .tab-btn::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.75) 50%,transparent 70%);transform:translateX(-120%);pointer-events:none}
-.main-nav .tab-btn:hover::after{transform:translateX(120%);transition:transform .7s ease}
+.main-nav .tab-btn{position:relative;overflow:visible;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.main-nav .tab-btn::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.75) 50%,transparent 70%);background-size:250% 100%;background-position:120% 0;pointer-events:none}
+.main-nav .tab-btn:hover::after{background-position:-120% 0;transition:background-position .7s ease}
+#igUnreadBadge{position:absolute;top:-6px;right:-6px;z-index:3;min-width:20px;height:20px;padding:0 4px;border-radius:999px;background:var(--live,#e11d48);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;line-height:1;box-sizing:border-box}
+#igUnreadBadge.hidden{display:none}
 .main-nav .tab-btn:active{transform:scale(.94)}
 /* 5. Announcement shimmer (Cult Text Animate / Animate Shimmering Text) */
 .announce-text{background:linear-gradient(90deg,var(--y2k-ink) 40%,#e7549e 50%,var(--y2k-ink) 60%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:cult-shimmer 5s linear infinite}
