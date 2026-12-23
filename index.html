@@ -2606,6 +2606,37 @@ function liveTitleZh(title) {
   if (!title) return '';
   return liveTitleTranslations[String(title).trim()] || '';
 }
+/* woojungx4 有時開台放 VOD 重播：標題有明確重播標記時，
+ * 前端視為未 LIVE（不亮標、不流光、不算直播篩選/排序/通知，
+ * 詳情按鈕前往頻道、觀看人數不顯示）。只認 SOOP ID，不認暱稱；
+ * 純前端判定，GAS 與 Nightbot 後端狀態不變。
+ * 判定保守：RE/VOD 必須是括號內、開頭加分隔符或獨立詞，
+ * 含 re 的一般英文單字（free、pretty、record）不誤判。 */
+const REPLAY_SUPPRESSED_SOOP_IDS = { woojungx4: true };
+function titleHasReplayMarker(title) {
+  const text = String(title || '').trim();
+  if (!text) return false;
+  if (/(다시보기|재방송|重播|錄播|录播)/.test(text)) return true;
+  if (/(^|[^A-Za-z])(VOD|REPLAY|RERUN)([^A-Za-z]|$)/i.test(text)) return true;
+  if (/[\[\(【<]\s*RE\s*[\]\)】>]/i.test(text)) return true;
+  if (/^RE\s*[-–—|/·:：]\s*\S/i.test(text) && !/^RE\s*:\s*Zero/i.test(text)) return true;
+  if (/(^|[\s\-–—|/·])RE([\s\-–—|/·]|$)/i.test(text)) return true;
+  return false;
+}
+function isReplaySuppressed(item) {
+  if (!item || item.platform !== 'soop') return false;
+  const soopId = String(item.content || '').trim().toLowerCase();
+  if (!REPLAY_SUPPRESSED_SOOP_IDS[soopId]) return false;
+  const status = item.status || {};
+  if (status.isLive !== true) return false;
+  return titleHasReplayMarker(status.title) ||
+    titleHasReplayMarker(status.titleTranslate) ||
+    titleHasReplayMarker(liveTitleZh(status.title));
+}
+function isSoopEffectivelyLive(item) {
+  const status = (item && item.status) || {};
+  return status.isLive === true && !isReplaySuppressed(item);
+}
 /* 瀏覽器本機翻譯備援：字典沒有的新標題，用訪客瀏覽器內建
  * Translator API（Chrome/Edge 138+ 桌面版，模型在本機跑）即時翻
  * 韓文/日文/英文 -> 繁中頂著；字典譯文永遠優先，補翻進字典後
@@ -3321,7 +3352,7 @@ function getFeaturedImages(item, index) {
   // IG 或手動圖全部載入失敗時，封面 onerror 鏈才能退到真圖，
   // 不會直接掉到人形 placeholder（moonwol0614 手動圖全失效即此情況）。
   // 圖片牆另有 source 過濾（只顯示 ig / manual），不受影響。
-  if (status.isLive && status.thumbnailUrl) {
+  if (isSoopEffectivelyLive(item) && status.thumbnailUrl) {
     push({ url: status.thumbnailUrl, source: 'thumbnail', postUrl: '', publishedAt: '', caption: '' });
   }
   const twitchStatus = getTwitchStatus(item);
@@ -3370,7 +3401,7 @@ function getAvatarCandidates(item, index) {
     push(item.images[0]);
   }
   push(status.avatarUrl);
-  if (status.isLive) push(status.thumbnailUrl);
+  if (isSoopEffectivelyLive(item)) push(status.thumbnailUrl);
   return candidates;
 }
 
@@ -3473,21 +3504,21 @@ function getTwitchStatus(item) {
 function isItemLive(item) {
   const status = (item && item.status) || {};
   const twitch = getTwitchStatus(item);
-  return status.isLive === true || !!(twitch && twitch.isLive);
+  return isSoopEffectivelyLive(item) || !!(twitch && twitch.isLive);
 }
 
 function itemViewerCount(item) {
   const status = (item && item.status) || {};
   const twitch = getTwitchStatus(item);
   const counts = [];
-  if (status.isLive) counts.push(Number(status.viewerCount) || 0);
+  if (isSoopEffectivelyLive(item)) counts.push(Number(status.viewerCount) || 0);
   if (twitch && twitch.isLive) counts.push(Number(twitch.viewerCount) || 0);
   return counts.length ? Math.max.apply(null, counts) : 0;
 }
 
 function itemLiveTitle(item) {
   const status = (item && item.status) || {};
-  if (status.isLive && status.title) return status.title;
+  if (isSoopEffectivelyLive(item) && status.title) return status.title;
   const twitch = getTwitchStatus(item);
   if (twitch && twitch.isLive && twitch.title) return twitch.title;
   return '';
@@ -3496,7 +3527,7 @@ function itemLiveTitle(item) {
  * 只有標題來自 SOOP 時才有，Twitch/PandaLive 無官方譯文。 */
 function itemLiveTitleOfficialZh(item) {
   const status = (item && item.status) || {};
-  if (status.isLive && status.title && status.titleTranslate) return status.titleTranslate;
+  if (isSoopEffectivelyLive(item) && status.title && status.titleTranslate) return status.titleTranslate;
   return '';
 }
 
@@ -4373,7 +4404,7 @@ function selectStreamer(id) {
 
   const platformSuffix = dualPlatform ? '（SOOP）' : '';
 
-  if (status.isLive) {
+  if (isSoopEffectivelyLive(item)) {
     enter.href = liveUrl;
     enterLabel.textContent = '進入直播' + platformSuffix;
     enterDot.classList.remove('hidden');
