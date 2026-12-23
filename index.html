@@ -5676,5 +5676,51 @@ if(fine&&hoverable&&!reduced){
 .filter-chip:active{transform:translate(1px,1px) scale(.98) translateZ(0);box-shadow:1px 1px 0 rgba(55,36,94,.7)}
 .filter-chip:focus:not(:focus-visible){outline:none}
 </style>
+
+<style>
+/* 手機效能降級（2026-12-23 使用者回報手機版嚴重卡頓，量測歸因）：
+   主因是直播卡流光 ::after 用 @property 角度動畫旋轉 conic-gradient，
+   每幀都要重繪整張卡的漸層＋blur(2.5px)＋三層大範圍 box-shadow，
+   8 張直播卡同時重繪，手機捲動只剩 ~23fps（CPU 4x 節流模擬）。
+   手機改法（視覺盡量不變）：
+   1. 流光漸層靜態化（粉紫藍光暈還在），改用合成層 opacity 呼吸
+      表現「活著」的感覺，不再逐幀重繪；陰影範圍縮小一階。
+   2. LIVE 呼吸拿掉 box-shadow 動畫（逐幀重繪），只留 scale＋
+      背景色，靜態紅光暈保留。
+   3. 公告文字微光（background-clip:text 逐幀重繪）手機靜態化，
+      漸層字色保留、Typewriter 照常。
+   4. 詳情卡開啟時暫停背景流光/呼吸，讓彈跳動畫獨占幀預算。
+   （試過主播卡 content-visibility:auto，paint containment 會裁掉
+   流光與硬陰影的溢出，視覺退步，不採用。）
+   閃爍星星實測影響可忽略，保留。桌機（>767px）完全不動。 */
+@media (max-width: 767px) {
+  .streamer-card.is-live::after {
+    animation: y2k-live-glow-breathe 3.2s ease-in-out infinite alternate;
+    box-shadow: 0 0 10px rgba(255, 95, 165, .6), 0 0 24px rgba(255, 120, 185, .65), 0 0 40px rgba(140, 170, 255, .5);
+  }
+  .streamer-card.is-live:hover::after, .streamer-card.is-live.tilting::after {
+    box-shadow: 0 0 12px rgba(255, 95, 165, .55), 0 0 28px rgba(255, 120, 185, .6), 0 0 46px rgba(140, 170, 255, .45);
+  }
+  .streamer-card.is-live .live-pill {
+    animation-name: y2k-live-pulse-mobile;
+    box-shadow: 0 0 0 1px #E91916, 0 0 10px rgba(233, 25, 22, .55), 0 0 22px rgba(255, 80, 120, .3);
+  }
+  .announce-text { animation: none; }
+  body.detail-open .streamer-card.is-live::after,
+  body.detail-open .streamer-card.is-live .live-pill { animation-play-state: paused; }
+}
+@keyframes y2k-live-glow-breathe {
+  from { opacity: .8; }
+  to { opacity: 1; }
+}
+@keyframes y2k-live-pulse-mobile {
+  0%, 100% { transform: scale(1) translateZ(0); background-color: #E91916; }
+  25%, 75% { transform: scale(1.08) translateZ(0); background-color: #F5271F; }
+  50% { transform: scale(1.16) translateZ(0); background-color: #FF3830; }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  .streamer-card.is-live::after, .streamer-card.is-live .live-pill { animation: none; }
+}
+</style>
 </body>
 </html>

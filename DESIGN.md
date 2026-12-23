@@ -414,3 +414,4 @@ Flat：層次靠面階層（bg → surface → surface-2 → surface-3）與 1px
 - Don't：不要用 emoji 當 UI 圖示（用 Material Symbols）；不要直接爬 Instagram 抓圖，一律走後端已推送的貼文資料。
 
 - 管理入口為隱藏路徑：主導覽不顯示管理分頁，管理頁僅能經隱藏路徑進入並以管理密碼登入。
+- 手機效能（≤767px，2026-12-23 量測歸因）：直播卡流光在手機改靜態 conic 漸層＋opacity 呼吸（@property 角度動畫逐幀重繪漸層＋blur＋大陰影是手機捲動卡頓主因，8 張直播卡同時重繪）；LIVE 呼吸手機版不動 box-shadow；公告微光手機靜態；詳情開啟時暫停背景動畫。桌機流光旋轉不變。主播卡不要加 content-visibility（paint containment 會裁掉流光/硬陰影溢出）。
