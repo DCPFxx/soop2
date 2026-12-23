@@ -3810,6 +3810,22 @@ async function loadGallery(forceRefresh = false) {
 
   if (!container) return;
 
+  // 重新載入只更新 IG 貼文（圖片牆資料來源），保留現有牆面；
+  // 舊版走 loadStreamers(true)：清三平台後端快取 + 重抓三平台 + 等翻譯字典，
+  // GAS 冷啟動時要等兩輪，是重新載入久的主因。
+  if (forceRefresh && streamers.length) {
+    if (btn) btn.disabled = true;
+    try {
+      igIndexPromise = null;
+      await ensureIgIndex();
+      galleryLoaded = true;
+      renderGallery();
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+    return;
+  }
+
   // 資料已經載入過、也不是強制重整，直接用現有的 streamers 畫，
   // 不用重新打一次 API。
   if (galleryLoaded && !forceRefresh && streamers.length) {
@@ -3846,6 +3862,7 @@ async function loadGallery(forceRefresh = false) {
 
 
 let galleryEntries = [];
+let renderedGallerySig = '';
 
 function renderGallery() {
   const container = document.getElementById('galleryContainer');
@@ -3868,6 +3885,16 @@ function renderGallery() {
       (Number(a.image.publishedAt) || 0);
   });
   galleryEntries = entries;
+
+  // 資料沒變就不重建 DOM：快取先畫、背景更新、IG 刷新、切分頁回來
+  // 都會呼叫 renderGallery，舊版每次 innerHTML 全重建，48 格圖片
+  // 重新解碼 + 進場動畫重播，看起來像重新載入很久。
+  const gallerySig = entries.map(e =>
+    e.image.url + '|' + (e.image.publishedAt || '') + '|' +
+    streamerNickname(e.item)).join('\n');
+  if (gallerySig === renderedGallerySig &&
+      container.querySelector('.gallery-thumb')) return;
+  renderedGallerySig = gallerySig;
 
   if (!entries.length) {
     container.innerHTML = `
@@ -3895,7 +3922,7 @@ function renderGallery() {
            aria-label="放大 ${escapeAttr(nickname)} 的${isVideo ? '影片縮圖' : '精選圖片'}"
            onclick="openGalleryLightbox(${index})">
         <img src="${escapeAttr(image.url)}" alt="${escapeAttr(nickname)} 的精選圖片" width="800" height="600"
-             loading="${index < 12 ? 'eager' : 'lazy'}" fetchpriority="${index < 12 ? 'high' : 'low'}" decoding="async"
+             loading="${index < (window.innerWidth < 640 ? 6 : 12) ? 'eager' : 'lazy'}" fetchpriority="${index < 4 ? 'high' : 'low'}" decoding="async"
              onerror="this.closest('.gallery-thumb').style.display='none';">
         ${isVideo ? '<span class="gallery-play-badge material-symbols-outlined" aria-hidden="true">play_arrow</span>' : ''}
         <span class="gallery-meta">
