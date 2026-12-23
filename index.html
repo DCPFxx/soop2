@@ -3315,6 +3315,130 @@ function placeholderImageUrl(label, width, height) {
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 
+/* 無圖主播的直播預覽快取：只存公開縮圖 URL 與時間在本機
+ * localStorage，14 天過期、最多 60 位。換裝置/清快取就沒，
+ * 縮圖 URL 過期載入失敗時封面 onerror 鏈會退到頭貼/placeholder。 */
+const LIVE_PREVIEW_CACHE_KEY = 'soop2-live-preview-cache-v1';
+const LIVE_PREVIEW_CACHE_TTL = 14 * 24 * 60 * 60 * 1000;
+let livePreviewCache = null;
+function loadLivePreviewCache() {
+  if (livePreviewCache) return livePreviewCache;
+  try {
+    livePreviewCache = JSON.parse(localStorage.getItem(LIVE_PREVIEW_CACHE_KEY) || '{}') || {};
+  } catch (e) { livePreviewCache = {}; }
+  return livePreviewCache;
+}
+function livePreviewCacheKey(item) {
+  if (!item) return '';
+  const id = String(item.platform === 'twitch'
+    ? (item.login || '') : (item.content || item.login || '')).trim().toLowerCase();
+  return id ? (item.platform || 'soop') + ':' + id : '';
+}
+function cacheLivePreview(item, url) {
+  const key = livePreviewCacheKey(item);
+  if (!key || !url) return;
+  const cache = loadLivePreviewCache();
+  if (cache[key] && cache[key].url === url) return;
+  cache[key] = { url: String(url), at: Date.now() };
+  const keys = Object.keys(cache);
+  if (keys.length > 60) {
+    keys.sort((a, b) => (cache[a].at || 0) - (cache[b].at || 0))
+      .slice(0, keys.length - 60)
+      .forEach(k => { delete cache[k]; });
+  }
+  try { localStorage.setItem(LIVE_PREVIEW_CACHE_KEY, JSON.stringify(cache)); } catch (e) {}
+}
+function getCachedLivePreview(item) {
+  const key = livePreviewCacheKey(item);
+  if (!key) return '';
+  const entry = loadLivePreviewCache()[key];
+  if (!entry || !entry.url) return '';
+  if (Date.now() - (Number(entry.at) || 0) > LIVE_PREVIEW_CACHE_TTL) return '';
+  return String(entry.url);
+}
+
+/* 無圖 SOOP 主播的舊 VOD 縮圖備援：成人/限制台直播縮圖是鴨圖，
+ * 但頻道 다시보기 VOD 縮圖未登入也拿得到真圖（20000song 已驗證，
+ * 連 grade=19 的 VOD 縮圖也是真圖）。只對無 IG/手動圖的 SOOP
+ * 主播查 chapi vods/review，結果 URL 存 localStorage；24 小時內
+ * 不重查，查不到記空值 3 天後才重試。每次進站最多查 8 位、
+ * 循序間隔 800ms，避免全站一起打 SOOP API。 */
+const VOD_THUMB_CACHE_KEY = 'soop2-vod-thumb-cache-v1';
+const VOD_THUMB_REFRESH_TTL = 24 * 60 * 60 * 1000;
+const VOD_THUMB_NEGATIVE_TTL = 3 * 24 * 60 * 60 * 1000;
+const VOD_THUMB_MAX_PER_LOAD = 8;
+let vodThumbCache = null;
+const vodThumbQueued = {};
+let vodThumbQueue = [];
+let vodThumbRunning = false;
+let vodThumbFetchedThisLoad = 0;
+function loadVodThumbCache() {
+  if (vodThumbCache) return vodThumbCache;
+  try {
+    vodThumbCache = JSON.parse(localStorage.getItem(VOD_THUMB_CACHE_KEY) || '{}') || {};
+  } catch (e) { vodThumbCache = {}; }
+  return vodThumbCache;
+}
+function saveVodThumbCache() {
+  try { localStorage.setItem(VOD_THUMB_CACHE_KEY, JSON.stringify(loadVodThumbCache())); } catch (e) {}
+}
+function vodThumbId(item) {
+  if (!item || item.platform !== 'soop') return '';
+  return String(item.content || '').trim().toLowerCase();
+}
+function getCachedVodThumb(item) {
+  const id = vodThumbId(item);
+  if (!id) return '';
+  const entry = loadVodThumbCache()[id];
+  return entry && entry.url ? String(entry.url) : '';
+}
+function scheduleVodThumbFetch(item) {
+  const id = vodThumbId(item);
+  if (!id || vodThumbQueued[id]) return;
+  const entry = loadVodThumbCache()[id];
+  const age = Date.now() - (Number(entry && entry.at) || 0);
+  if (entry && entry.url && age < VOD_THUMB_REFRESH_TTL) return;
+  if (entry && !entry.url && age < VOD_THUMB_NEGATIVE_TTL) return;
+  if (vodThumbFetchedThisLoad + vodThumbQueue.length >= VOD_THUMB_MAX_PER_LOAD) return;
+  vodThumbQueued[id] = true;
+  vodThumbQueue.push(id);
+  runVodThumbQueue();
+}
+function runVodThumbQueue() {
+  if (vodThumbRunning) return;
+  const id = vodThumbQueue.shift();
+  if (!id) return;
+  vodThumbRunning = true;
+  vodThumbFetchedThisLoad++;
+  fetch('https://chapi.sooplive.co.kr/api/' + encodeURIComponent(id) +
+      '/vods/review?order=reg_date&page=1')
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      const rows = data && Array.isArray(data.data) ? data.data : [];
+      const withThumb = rows.filter(row => row && row.ucc && row.ucc.thumb);
+      // 優先最近一支非成人分級 VOD，沒有才用最新一支
+      const pick = withThumb.find(row => Number(row.ucc.grade) !== 19) || withThumb[0];
+      let url = pick ? String(pick.ucc.thumb) : '';
+      if (url.indexOf('//') === 0) url = 'https:' + url;
+      const cache = loadVodThumbCache();
+      const changed = !cache[id] || cache[id].url !== url;
+      cache[id] = { url: url, at: Date.now() };
+      const keys = Object.keys(cache);
+      if (keys.length > 60) {
+        keys.sort((a, b) => (cache[a].at || 0) - (cache[b].at || 0))
+          .slice(0, keys.length - 60)
+          .forEach(k => { delete cache[k]; });
+      }
+      saveVodThumbCache();
+      if (changed && url) refreshFeaturedSurfaces();
+    })
+    .catch(() => {})
+    .then(() => {
+      vodThumbRunning = false;
+      setTimeout(runVodThumbQueue, 800);
+    });
+}
+
 function getFeaturedImages(item, index) {
   const idx = index || igIndex;
   const status = (item && item.status) || {};
@@ -3357,12 +3481,41 @@ function getFeaturedImages(item, index) {
   // IG 或手動圖全部載入失敗時，封面 onerror 鏈才能退到真圖，
   // 不會直接掉到人形 placeholder（moonwol0614 手動圖全失效即此情況）。
   // 圖片牆另有 source 過濾（只顯示 ig / manual），不受影響。
-  if (isSoopEffectivelyLive(item) && status.thumbnailUrl) {
-    push({ url: status.thumbnailUrl, source: 'thumbnail', postUrl: '', publishedAt: '', caption: '' });
-  }
+  //
+  // 無 IG / 手動圖者：正常直播預覽圖存 localStorage（只存公開縮圖
+  // URL 與時間，14 天過期），未開台時用最近一次預覽當封面。
+  // SOOP RESULT=-6 為成人/限制台，未登入的直播縮圖是 19+ 鴨圖
+  // 佔位（20000song 即此情況），不當封面也不快取，改退頭貼；
+  // 若先前快取過正常預覽，限制台時優先顯示快取預覽。
+  // woojungx4 重播判定中不快取、不用直播/快取預覽（維持原規矩）。
+  const hasRealImages = images.length > 0;
+  const replaySuppressed = isReplaySuppressed(item);
+  const soopThumbRestricted = Number(status.result) === -6;
   const twitchStatus = getTwitchStatus(item);
-  if (twitchStatus && twitchStatus.isLive && twitchStatus.thumbnailUrl) {
-    push({ url: twitchStatus.thumbnailUrl, source: 'thumbnail', postUrl: '', publishedAt: '', caption: '' });
+  let livePreviewUrl = '';
+  if (!replaySuppressed && isSoopEffectivelyLive(item) &&
+      status.thumbnailUrl && !soopThumbRestricted) {
+    livePreviewUrl = status.thumbnailUrl;
+  } else if (!replaySuppressed && twitchStatus && twitchStatus.isLive &&
+      twitchStatus.thumbnailUrl) {
+    livePreviewUrl = twitchStatus.thumbnailUrl;
+  }
+  if (livePreviewUrl) {
+    push({ url: livePreviewUrl, source: 'thumbnail', postUrl: '', publishedAt: '', caption: '' });
+    if (!hasRealImages) cacheLivePreview(item, livePreviewUrl);
+  }
+  if (!hasRealImages && !replaySuppressed) {
+    const cachedPreview = getCachedLivePreview(item);
+    if (cachedPreview && cachedPreview !== livePreviewUrl) {
+      push({ url: cachedPreview, source: 'cached-preview', postUrl: '', publishedAt: '', caption: '' });
+    }
+    // 舊 VOD 縮圖排在快取預覽之後、頭貼之前：限制台直播中
+    // （無直播預覽/快取）封面就是 VOD 真圖，不再是鴨圖或頭貼。
+    const vodThumb = getCachedVodThumb(item);
+    if (vodThumb && vodThumb !== livePreviewUrl) {
+      push({ url: vodThumb, source: 'vod', postUrl: '', publishedAt: '', caption: '' });
+    }
+    scheduleVodThumbFetch(item);
   }
   if (status.avatarUrl) {
     push({ url: status.avatarUrl, source: 'avatar', postUrl: '', publishedAt: '', caption: '' });
@@ -3406,7 +3559,10 @@ function getAvatarCandidates(item, index) {
     push(item.images[0]);
   }
   push(status.avatarUrl);
-  if (isSoopEffectivelyLive(item)) push(status.thumbnailUrl);
+  // 成人/限制台（RESULT=-6）縮圖是 19+ 鴨圖佔位，不進頭貼備援。
+  if (isSoopEffectivelyLive(item) && Number(status.result) !== -6) {
+    push(status.thumbnailUrl);
+  }
   return candidates;
 }
 
