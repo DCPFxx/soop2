@@ -6156,6 +6156,14 @@ img, video { max-width: 100%; }
   .main-nav { margin-bottom: 0; }
   .list-toolbar { margin-top: 14px; }
 }
+/* IG 通知徽章不被裁切（2026-12-24 手機版回報）：上方 audit 的
+   .tab-btn overflow:hidden 蓋掉先前徽章修復，IG 按鈕改回 visible，
+   徽章完整圓形；手機導覽上方加距，徽章不貼邊。 */
+#tab-igfeed { overflow: visible; }
+#igUnreadBadge { top: -6px; right: -4px; z-index: 5; }
+@media (max-width: 767px) {
+  .main-nav { padding-top: 10px; overflow: visible; }
+}
 </style>
 </body>
 </html>
